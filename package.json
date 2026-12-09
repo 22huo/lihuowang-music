@@ -1,12 +1,20 @@
 {
   "name": "yiqu-duanchang-music",
   "version": "0.1.0",
-  "description": "跨端本地音乐播放器 - Express + SQLite 后端",
+  "description": "一曲断肠 - 完全离线的跨端本地音乐播放器（Web 核心 + Tauri 桌面壳 + Capacitor 手机壳）",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node tests/smoke.test.js && node --test tests/api.test.js"
+    "web": "node server/index.js",
+    "gen-icons": "node scripts/gen-icons.js",
+    "build:desktop": "node scripts/build-desktop.js",
+    "build:mobile": "node scripts/build-mobile.js",
+    "test": "node tests/smoke.test.js && node --test tests/*.test.js"
   },
   "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
+    "@capacitor/filesystem": "^6.0.4",
     "express": "^5.3.0"
   }
 }

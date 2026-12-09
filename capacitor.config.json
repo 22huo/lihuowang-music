@@ -1,0 +1,10 @@
+{
+  "appId": "com.local.yiquduanchang",
+  "appName": "一曲断肠",
+  "webDir": "app",
+  "bundledWebRuntime": false,
+  "loggingBehavior": "none",
+  "android": {
+    "allowMixedContent": false
+  }
+}
