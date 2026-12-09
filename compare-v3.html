@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>一曲断肠 · 双端布局 v3</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#424A52;display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(110deg,#EDEFF4,#F3EDEE 55%,#EDF1F4);}
+.bar{height:56px;background:linear-gradient(100deg,#5F7889,#7C96A6 48%,#C89B98);color:#fff;display:flex;align-items:center;padding:0 24px;gap:14px;flex:none;box-shadow:0 2px 12px rgba(70,90,105,.16)}
+.bar .title{font-size:16px;font-weight:700;letter-spacing:1px}
+.bar .sub{font-size:12px;color:rgba(255,255,255,.82)}
+.bar .spacer{flex:1}
+.bar .hint{font-size:12px;color:rgba(255,255,255,.9);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(200,155,152,.8)}
+.dot2{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(124,150,166,.7)}
+.wrap{flex:1;display:grid;grid-template-columns:1fr 430px;gap:0;min-height:0}
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0}
+.pane+.pane{border-left:1px solid rgba(124,150,166,.25)}
+.pane-head{height:44px;background:rgba(255,255,255,.66);backdrop-filter:blur(10px);display:flex;align-items:center;gap:10px;padding:0 18px;flex:none;border-bottom:1px solid rgba(255,255,255,.8)}
+.pane-head .tag{font-size:11px;font-weight:700;color:#fff;padding:3px 9px;border-radius:5px}
+.pc-tag{background:linear-gradient(135deg,#7C96A6,#5F7889)}
+.mb-tag{background:linear-gradient(135deg,#C89B98,#B07F7C)}
+.pane-head b{font-size:14px}
+.pane-head .desc{font-size:11.5px;color:#98A2AB}
+.frame{flex:1;min-height:0;position:relative}
+.frame.mb{display:flex;align-items:center;justify-content:center;padding:14px}
+iframe{width:100%;height:100%;border:none;display:block}
+.frame.mb iframe{border-radius:24px;box-shadow:0 20px 50px rgba(70,88,104,.28);max-height:100%}
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span class="title">一曲断肠 · 双端布局 v3</span>
+    <span class="sub">双色交织晕染底 · 玻璃质感卡片 · 顶栏可切换 7 套配色 / 5 种字体</span>
+    <div class="spacer"></div>
+    <span class="hint"><i class="dot2"></i>PC 桌面端</span>
+    <span class="hint"><i class="dot"></i>移动端 App</span>
+  </div>
+  <div class="wrap">
+    <div class="pane">
+      <div class="pane-head"><span class="tag pc-tag">PC</span><b>桌面客户端</b><span class="desc">双色晕染底 · 左侧分类 · 玻璃卡片 · 丰富底部播控</span></div>
+      <div class="frame"><iframe src="pc-demo-v3.html" title="PC 端"></iframe></div>
+    </div>
+    <div class="pane">
+      <div class="pane-head"><span class="tag mb-tag">APP</span><b>手机端</b><span class="desc">双色交织底 · 玻璃导航 · 横滑歌单 · 点迷你条开播放页</span></div>
+      <div class="frame mb"><iframe src="mobile-demo-v3.html" title="手机端"></iframe></div>
+    </div>
+  </div>
+</body>
+</html>

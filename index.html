@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#7c96a6" />
+  <title>共鸣 · 跨端本地音乐播放器</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" id="brand-mark"></div>
+        <div>
+          <div class="brand-name">共鸣</div>
+          <div class="brand-sub">本地音乐 · 跨端曲库</div>
+        </div>
+      </div>
+
+      <div class="nav-group-label">歌曲分类</div>
+      <nav class="nav-list" id="nav-main"></nav>
+
+      <div class="nav-group-label">管理</div>
+      <nav class="nav-list" id="nav-manage"></nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-chip">
+          <i class="sync-dot" id="sidebar-dot"></i>
+          <span id="sidebar-sync-text">2 台设备已配对 · 同步正常</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="topbar-title" id="topbar-title">曲库首页</div>
+          <div class="topbar-sub" id="topbar-sub">整理好的本地音乐，一眼看见</div>
+        </div>
+        <div class="topbar-spacer"></div>
+        <label class="top-search">
+          <span id="search-icon"></span>
+          <input id="global-search" type="search" placeholder="搜索歌曲、艺术家、专辑" autocomplete="off" />
+        </label>
+        <div class="device-switch" title="预览设备">
+          <button data-action="preview-desktop" class="active" title="桌面端"></button>
+          <button data-action="preview-mobile" title="移动端"></button>
+        </div>
+        <button class="icon-btn" data-action="toggle-theme" id="theme-btn" title="切换主题"></button>
+        <button class="icon-btn" data-view="sync" title="同步状态" id="sync-btn"></button>
+        <div class="avatar" title="本地账户">共</div>
+      </header>
+
+      <div class="content" id="view"></div>
+      <aside class="player-dock" id="player-dock"></aside>
+    </main>
+
+    <div class="mini-player" id="mini-player"></div>
+
+    <nav class="bottom-nav" id="bottom-nav"></nav>
+  </div>
+
+  <div id="modal-root"></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

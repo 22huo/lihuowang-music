@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>一曲断肠 · 手机端 v2</title>
+<style>
+/* ===== 低饱和 蓝 / 粉 主题 ===== */
+:root,[data-theme="mist"]{
+  --blue:#7C96A6; --blue-d:#5F7889; --blue-l:#A8B8C2; --blue-soft:#EDF2F4;
+  --pink:#C89B98; --pink-d:#B07F7C; --pink-l:#DDBBB5; --pink-soft:#F7EFEE;
+  --bg:#F3F5F6; --panel:#FDFDFC; --line:#E7EAED;
+  --play1:#7C96A6; --play2:#5F7889;
+}
+[data-theme="sakura"]{
+  --blue:#86A3B5; --blue-d:#68889B; --blue-l:#B4C7D2; --blue-soft:#EEF3F6;
+  --pink:#CEA6AC; --pink-d:#B6858D; --pink-l:#E3C6CA; --pink-soft:#F9F1F2;
+  --bg:#F3F5F6; --panel:#FDFDFD; --line:#E8EBEE;
+  --play1:#86A3B5; --play2:#68889B;
+}
+[data-theme="bean"]{
+  --blue:#7E93A8; --blue-d:#62768C; --blue-l:#AFBDCA; --blue-soft:#EEF1F5;
+  --pink:#C2A3A0; --pink-d:#A98380; --pink-l:#DCC5C2; --pink-soft:#F7F0EF;
+  --bg:#F2F3F6; --panel:#FCFCFD; --line:#E7EAEF;
+  --play1:#7E93A8; --play2:#62768C;
+}
+[data-theme="lilac"]{
+  --blue:#8B9FB4; --blue-d:#6D8199; --blue-l:#B9C6D4; --blue-soft:#F0F3F7;
+  --pink:#C9A9B2; --pink-d:#AC8792; --pink-l:#E0C9CF; --pink-soft:#F8F1F3;
+  --bg:#F3F4F7; --panel:#FDFDFE; --line:#E8EBF0;
+  --play1:#8B9FB4; --play2:#6D8199;
+}
+:root{--ink:#454A50; --ink-2:#6E767E; --muted:#A0A8AF; --shadow:0 6px 20px rgba(70,83,94,.1);
+  --nav-h:56px; --mini-h:52px;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"PingFang SC","Microsoft YaHei",-apple-system,sans-serif;color:var(--ink);background:#DDE2E6;display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}
+svg{display:block}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+.phone{width:390px;height:844px;max-height:100vh;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(64,80,94,.3);transition:background .35s}
+@media (max-height:860px){.phone{height:100vh;border-radius:0}}
+
+.status{height:34px;background:var(--panel);display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;color:var(--ink);flex:none;position:relative;z-index:5;transition:background .35s}
+.status .right{display:flex;align-items:center;gap:5px}
+.battery{width:20px;height:10px;border:1.5px solid var(--ink);border-radius:3px;position:relative;padding:1.5px}
+.battery i{display:block;height:100%;width:70%;background:var(--ink);border-radius:1px}
+.notch{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:96px;height:22px;background:var(--ink);border-radius:14px;z-index:6}
+
+/* 顶栏：logo + 发现音乐 + 搜索 + 配色切换 + 用户 */
+.apptabs{background:var(--panel);display:flex;align-items:center;padding:8px 15px 12px;gap:9px;flex:none;transition:background .35s}
+.logo-mark{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--pink-l),var(--pink));display:flex;align-items:center;justify-content:center;color:#fff;flex:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+.logo-name{font-size:15px;font-weight:700;letter-spacing:1.5px;margin-left:8px;white-space:nowrap}
+.nav-word{font-size:12.5px;color:var(--muted);margin-left:11px;padding-left:11px;border-left:1px solid var(--line);white-space:nowrap}
+.nav-word.active{color:var(--blue-d);font-weight:600}
+.apptabs .spacer{flex:1}
+.sicon{color:var(--ink-2);display:flex}
+.theme-btn{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink-2);position:relative}
+.theme-btn::after{content:"";position:absolute;right:1px;bottom:1px;width:6px;height:6px;border-radius:50%;background:var(--pink);border:1px solid var(--panel)}
+.theme-btn:active{transform:scale(.9)}
+.avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--blue-d));display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex:none;margin-left:1px}
+.theme-tip{position:absolute;top:78px;right:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);font-size:12px;padding:6px 12px;border-radius:8px;opacity:0;transform:translateY(-4px);transition:.25s;pointer-events:none;z-index:40}
+.theme-tip.show{opacity:1;transform:none}
+
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:calc(var(--nav-h) + var(--mini-h) + 14px)}
+.screen::-webkit-scrollbar{display:none}
+.cats{display:flex;gap:8px;padding:12px 16px 4px;overflow-x:auto}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;padding:7px 15px;border-radius:16px;background:var(--panel);font-size:13px;color:var(--ink-2);box-shadow:0 2px 8px rgba(70,83,94,.05)}
+.cat.active{background:var(--blue);color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(124,150,166,.35)}
+.sec{padding:0 16px;margin-top:12px}
+.sec-head{display:flex;align-items:center;margin-bottom:13px}
+.sec-head h3{font-size:17px;font-weight:700}
+.sec-head h3::before{content:"";display:inline-block;width:4px;height:16px;background:var(--pink);border-radius:2px;margin-right:8px;vertical-align:-2px}
+.sec-head .more{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:2px}
+.pl-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;margin:0 -16px;padding-left:16px;padding-right:16px}
+.pl-scroll::-webkit-scrollbar{display:none}
+.pl-card{width:120px;flex:none;cursor:pointer}
+.pl-cover{width:120px;height:120px;border-radius:11px;overflow:hidden;position:relative;box-shadow:var(--shadow)}
+.pl-cover img{width:100%;height:100%;object-fit:cover}
+.pl-count{position:absolute;top:6px;right:8px;font-size:10px;color:#fff;display:flex;align-items:center;gap:2px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pl-play{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--blue-d);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.pl-title{font-size:12.5px;line-height:1.45;margin-top:8px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+.song{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--line)}
+.song:last-child{border-bottom:none}
+.song img{width:48px;height:48px;border-radius:8px;object-fit:cover}
+.song-info{flex:1;min-width:0}
+.song-name{font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-sub{font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-play{color:var(--muted)}
+
+.mini{position:absolute;left:8px;right:8px;bottom:calc(var(--nav-h) + 4px);height:var(--mini-h);background:rgba(253,253,252,.96);backdrop-filter:blur(12px);border-radius:12px;box-shadow:0 6px 22px rgba(70,83,94,.18);display:flex;align-items:center;gap:10px;padding:0 10px;z-index:12;cursor:pointer}
+.mini img{width:40px;height:40px;border-radius:8px;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.mini-info{flex:1;min-width:0}
+.mini-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-artist{font-size:11px;color:var(--muted);margin-top:2px}
+.mini-ctrl{display:flex;align-items:center;gap:12px;color:var(--ink-2)}
+.mini-ring{width:34px;height:34px;border:2px solid var(--blue);border-radius:50%;overflow:hidden}
+.mini-ring img{width:100%;height:100%;border-radius:50%;box-shadow:none}
+.mini-bar{position:absolute;left:10px;right:10px;bottom:2px;height:2px;background:#E4E8EB;border-radius:2px;overflow:hidden}
+.mini-bar i{display:block;width:34%;height:100%;background:var(--pink)}
+
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:var(--nav-h);background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;z-index:13;padding:0 4px;transition:background .35s,border-color .35s}
+.tb{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10px}
+.tb.active{color:var(--blue-d);font-weight:600}
+.tb-play{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--blue-d));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px rgba(124,150,166,.45);margin-top:-16px}
+
+.playpage{position:absolute;inset:0;background:linear-gradient(180deg,var(--play1) 0%,var(--play2) 58%,#4E5C68 100%);z-index:30;display:none;flex-direction:column;color:#fff;padding:0 26px 30px;transition:background .35s}
+.playpage.show{display:flex;animation:slideUp .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
+.pp-head{height:60px;display:flex;align-items:center;gap:14px;flex:none;padding-top:16px}
+.pp-song{flex:1;text-align:center;line-height:1.3}
+.pp-song b{font-size:15px;display:block}
+.pp-song span{font-size:11px;color:rgba(255,255,255,.7)}
+.vinyl{flex:none;height:320px;display:flex;align-items:center;justify-content:center;position:relative;margin-top:6px}
+.needle{position:absolute;top:-16px;left:50%;transform-origin:top left;transform:rotate(-24deg);width:96px;height:130px;z-index:3;transition:transform .4s}
+.needle.on{transform:rotate(-8deg)}
+.disc{width:270px;height:270px;border-radius:50%;background:repeating-radial-gradient(circle at center,#26292b 0,#26292b 2px,#1c1e20 3px,#1c1e20 5px);display:flex;align-items:center;justify-content:center;box-shadow:0 18px 40px rgba(0,0,0,.35);animation:spin 18s linear infinite paused}
+.playpage.playing .disc{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disc img{width:180px;height:180px;border-radius:50%;object-fit:cover;border:5px solid rgba(255,255,255,.14)}
+.disc::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#EDEFF1;box-shadow:inset 0 0 0 5px #26292b}
+.lyrics{flex:1;overflow:hidden;text-align:center;margin-top:14px;position:relative;mask-image:linear-gradient(180deg,transparent,#000 22%,#000 72%,transparent)}
+.lyrics p{font-size:13px;line-height:1.9;color:rgba(255,255,255,.42);transition:.3s}
+.lyrics p.on{color:#fff;font-size:15px;font-weight:600}
+.pp-ctrl{flex:none}
+.pp-bar{display:flex;align-items:center;gap:10px;font-size:10px;color:rgba(255,255,255,.75)}
+.pp-bar .bar{flex:1;height:3px;background:rgba(255,255,255,.25);border-radius:3px;position:relative}
+.pp-bar .bar i{position:absolute;inset:0 62% 0 0;background:#fff;border-radius:3px}
+.pp-bar .bar::after{content:"";position:absolute;left:38%;top:50%;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;background:#fff}
+.pp-btns{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding:0 6px}
+.pp-btns .main{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center}
+.pp-tools{display:flex;justify-content:space-around;margin-top:18px;color:rgba(255,255,255,.85);font-size:11px}
+.pp-tools div{display:flex;flex-direction:column;align-items:center;gap:5px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="notch"></div>
+  <div class="status">
+    <span>9:41</span>
+    <div class="right"><svg width="16" height="11" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="15" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 4a10 10 0 0 1 14 0M4 7a6 6 0 0 1 8 0M7 10a2 2 0 0 1 2 0"/></svg><div class="battery"><i></i></div></div>
+  </div>
+
+  <div class="apptabs">
+    <div class="logo-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+    <div class="logo-name">一曲断肠</div>
+    <div class="nav-word active">发现音乐</div>
+    <div class="spacer"></div>
+    <div class="sicon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+    <button class="theme-btn" id="themeBtn" title="切换配色"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.6-.3-1.1-.6-1.5-.4-.4-.6-.9-.6-1.4 0-1 .8-1.8 1.8-1.8H16a5 5 0 0 0 5-5c0-3.9-4-7-9-7Z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor" stroke="none"/></svg></button>
+    <div class="avatar">曲</div>
+    <div class="theme-tip" id="themeTip">配色：雾蓝藕粉</div>
+  </div>
+
+  <div class="screen">
+    <div class="cats">
+      <div class="cat active">推荐</div><div class="cat">排行榜</div><div class="cat">歌单</div><div class="cat">播客</div><div class="cat">电台</div><div class="cat">私人漫游</div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><h3>推荐歌单</h3><span class="more">更多 ›</span></div>
+      <div class="pl-scroll" id="plScroll"></div>
+    </div>
+    <div class="sec" style="margin-top:24px">
+      <div class="sec-head"><h3>新歌速递</h3><span class="more">全部 ›</span></div>
+      <div id="newSongs"></div>
+    </div>
+  </div>
+
+  <div class="mini" id="mini">
+    <img id="miniCover" alt=""/>
+    <div class="mini-info"><div class="mini-name">霓虹雨</div><div class="mini-artist">林间电台</div></div>
+    <div class="mini-ctrl">
+      <button id="miniPlay"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7Z"/></svg></button>
+      <button><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l10-7Z"/><rect x="16.5" y="5" width="2.5" height="14" rx="1"/></svg></button>
+      <div class="mini-ring"><img id="miniRing" alt=""/></div>
+    </div>
+    <div class="mini-bar"><i></i></div>
+  </div>
+
+  <nav class="tabbar">
+    <div class="tb active"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 2.4 6.2L21 11l-6.6 1.8L12 19l-2.4-6.2L3 11l6.6-1.8Z"/></svg><span>发现</span></div>
+    <div class="tb"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg><span>视频</span></div>
+    <div class="tb"><div class="tb-play"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7Z"/></svg></div></div>
+    <div class="tb"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="16" height="12" rx="3"/><circle cx="9" cy="12" r="2"/><path d="M14 10h4M14 14h4"/></svg><span>播客</span></div>
+    <div class="tb"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>我的</span></div>
+  </nav>
+
+  <div class="playpage" id="playpage">
+    <div class="pp-head">
+      <div class="down" id="closePlay"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+      <div class="pp-song"><b>霓虹雨</b><span>林间电台 · 城市夜行</span></div>
+      <div class="pp-more"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></div>
+    </div>
+    <div class="vinyl">
+      <svg class="needle" id="needle" viewBox="0 0 100 130" fill="none"><rect x="44" y="0" width="12" height="70" rx="6" fill="#EDEFF1"/><circle cx="50" cy="10" r="11" fill="#F3F5F6"/><rect x="46" y="66" width="8" height="46" rx="4" fill="#D8CDD2"/><path d="M46 110q4 12 8 0" fill="#D8CDD2"/></svg>
+      <div class="disc"><img id="discImg" alt=""/></div>
+    </div>
+    <div class="lyrics" id="lyrics"></div>
+    <div class="pp-ctrl">
+      <div class="pp-bar"><span>01:23</span><div class="bar"><i></i></div><span>04:03</span></div>
+      <div class="pp-btns">
+        <button><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15"/></svg></button>
+        <button><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M18 5v14L8 12Z"/><rect x="5" y="5" width="2.5" height="14" rx="1"/></svg></button>
+        <button class="main" id="ppPlay"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7Z"/></svg></button>
+        <button><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l10-7Z"/><rect x="16.5" y="5" width="2.5" height="14" rx="1"/></svg></button>
+        <button><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h12M4 12h12M4 18h8"/><path d="m17 15 4 3-4 3Z"/></svg></button>
+      </div>
+      <div class="pp-tools">
+        <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-8-4.5-8-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 11c0 5.5-8 10-8 10Z"/></svg><span>喜欢</span></div>
+        <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v12m0 0 5-5m-5 5-5-5M4 17v3h16v-3"/></svg><span>下载</span></div>
+        <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.5-5A8.5 8.5 0 1 1 21 11.5Z"/></svg><span>评论</span></div>
+        <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4M8.6 13.4l6.8 4"/></svg><span>分享</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const THEMES=[
+  {id:'mist', name:'雾蓝藕粉', blue:'#7C96A6', blueL:'#A8B8C2', blueD:'#5F7889', pink:'#C89B98', pinkL:'#DDBBB5', pinkD:'#B07F7C'},
+  {id:'sakura', name:'天青浅樱', blue:'#86A3B5', blueL:'#B4C7D2', blueD:'#68889B', pink:'#CEA6AC', pinkL:'#E3C6CA', pinkD:'#B6858D'},
+  {id:'bean', name:'灰蓝豆沙', blue:'#7E93A8', blueL:'#AFBDCA', blueD:'#62768C', pink:'#C2A3A0', pinkL:'#DCC5C2', pinkD:'#A98380'},
+  {id:'lilac', name:'藕荷烟粉', blue:'#8B9FB4', blueL:'#B9C6D4', blueD:'#6D8199', pink:'#C9A9B2', pinkL:'#E0C9CF', pinkD:'#AC8792'}
+];
+let themeIdx=0, PAL=[];
+function syncPalette(){const t=THEMES[themeIdx];PAL=[[t.blue,t.blueL],[t.pink,t.pinkL],[t.blueD,t.blueL],[t.pinkD,t.pinkL],[t.blue,t.pinkL],[t.blueL,t.pink],[t.blueD,t.pinkD],[t.pink,t.blueL]];}
+function hash(s){let h=0;for(let i=0;i<String(s).length;i++)h=(h*31+String(s).charCodeAt(i))|0;return Math.abs(h)}
+function cover(name,size=300){const p=PAL[hash(name)%PAL.length];const ch=(String(name).trim().charAt(0)||'曲');const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><circle cx="152" cy="46" r="56" fill="#fff" opacity=".1"/><circle cx="36" cy="168" r="74" fill="#000" opacity=".05"/><path d="M-10 150 Q 60 96 130 148 T 230 130" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="3"/><text x="18" y="176" font-family="sans-serif" font-size="58" font-weight="700" fill="#fff" fill-opacity=".86">${ch}</text></svg>`;return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+
+const PLS=[['通勤 · 地铁到公司','12.8万'],['深夜写代码','8.6万'],['周末的阳台','6.2万'],['雨天独白','4.1万'],['城市夜行','9.3万'],['海岸线','5.7万']];
+const SONGS=[['霓虹雨','林间电台 · 城市夜行'],['末班地铁','林间电台 · 城市夜行'],['海边的旧车票','夏日邮局 · 海岸线'],['旧房间','陈默 · 旧房间'],['凌晨四点','纸飞机乐队 · 凌晨四点'],['晴天以后','许南 · 晴天以后']];
+const LYRIC=['霓虹雨落在窗台','把这座城市晕开','末班车带着谁离开','留在昨天的站牌','我们都在夜里独白','等一盏灯为我亮起来'];
+
+function renderContent(){
+  document.getElementById('plScroll').innerHTML=PLS.map(([n,c])=>`<div class="pl-card"><div class="pl-cover"><img src="${cover(n)}" alt=""/><span class="pl-count"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7Z"/></svg>${c}</span><span class="pl-play"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7Z"/></svg></span></div><div class="pl-title">${n}</div></div>`).join('');
+  document.getElementById('newSongs').innerHTML=SONGS.map(([n,s])=>`<div class="song"><img src="${cover(n,96)}" alt=""/><div class="song-info"><div class="song-name">${n}</div><div class="song-sub">${s}</div></div><div class="song-play"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z"/></svg></div></div>`).join('');
+  document.getElementById('lyrics').innerHTML=LYRIC.map((l,i)=>`<p class="${i===2?'on':''}">${l}</p>`).join('');
+  const mc=cover('霓虹雨',96);
+  document.getElementById('miniCover').src=mc;
+  document.getElementById('miniRing').src=mc;
+  document.getElementById('discImg').src=cover('霓虹雨',360);
+}
+function applyTheme(id,name){
+  document.documentElement.dataset.theme=id;
+  syncPalette();
+  renderContent();
+  const tip=document.getElementById('themeTip');
+  tip.textContent='配色：'+name;
+  tip.classList.add('show');
+  clearTimeout(applyTheme._t);
+  applyTheme._t=setTimeout(()=>tip.classList.remove('show'),1600);
+}
+document.getElementById('themeBtn').onclick=()=>{
+  themeIdx=(themeIdx+1)%THEMES.length;
+  const t=THEMES[themeIdx];
+  applyTheme(t.id,t.name);
+};
+
+const page=document.getElementById('playpage');
+document.getElementById('mini').onclick=()=>{page.classList.add('show')};
+document.getElementById('closePlay').onclick=()=>{page.classList.remove('show');page.classList.remove('playing')};
+let playing=false;
+function toggle(){playing=!playing;page.classList.toggle('playing',playing);document.getElementById('needle').classList.toggle('on',playing)}
+document.getElementById('ppPlay').onclick=toggle;
+document.getElementById('miniPlay').onclick=toggle;
+
+syncPalette();
+renderContent();
+</script>
+</body>
+</html>
