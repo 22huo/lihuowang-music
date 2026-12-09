@@ -1,0 +1,12 @@
+{
+  "name": "yiqu-duanchang-music",
+  "version": "0.1.0",
+  "description": "跨端本地音乐播放器 - Express + SQLite 后端",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node tests/smoke.test.js && node --test tests/api.test.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
