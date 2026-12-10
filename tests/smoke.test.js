@@ -42,7 +42,7 @@ function makeDom() {
 }
 
 console.log('=== 1. 独立 JS 语法 ===');
-for (const f of ['app.js', 'data.js']) {
+for (const f of ['app.js', 'data.js', 'music-app/app.js', 'music-app/core.js', 'music-app/store.js', 'music-app/sw.js', 'scripts/gen-pwa-icons.js']) {
   test(`${f} 语法`, () => { new Function(read(f)); });
 }
 

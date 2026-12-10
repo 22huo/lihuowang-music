@@ -1,11 +1,12 @@
 {
   "name": "yiqu-duanchang-music",
   "version": "0.1.0",
-  "description": "一曲断肠 - 完全离线的跨端本地音乐播放器（Web 核心 + Tauri 桌面壳 + Capacitor 手机壳）",
+  "description": "李火旺 · 本地音乐 - 完全离线的跨端本地音乐播放器（可安装 PWA + Tauri 桌面壳 + Capacitor 手机壳）",
   "scripts": {
     "start": "node server/index.js",
     "web": "node server/index.js",
-    "gen-icons": "node scripts/gen-icons.js",
+    "pwa": "node server/index.js",
+    "gen-icons": "node scripts/gen-icons.js && node scripts/gen-pwa-icons.js",
     "build:desktop": "node scripts/build-desktop.js",
     "build:mobile": "node scripts/build-mobile.js",
     "test": "node tests/smoke.test.js && node --test tests/*.test.js"

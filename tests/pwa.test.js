@@ -1,0 +1,205 @@
+/**
+ * PWA 离线音乐 App 测试。
+ * 覆盖：结构 / manifest / Service Worker / 响应式断点 / 零网络 /
+ *       IndexedDB 持久化 / 解析逻辑 / 应用启动与交互接口。
+ * 运行：node --test tests/pwa.test.js
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const DIR = path.join(ROOT, 'music-app');
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const pread = f => fs.readFileSync(path.join(DIR, f), 'utf8');
+
+function makeEl() {
+  return {
+    innerHTML: '', textContent: '', value: '0', src: '', hidden: false,
+    style: { props: {}, setProperty(k, v) { this.props[k] = v; } },
+    classList: {
+      s: new Set(), add(c) { this.s.add(c); }, remove(c) { this.s.delete(c); },
+      toggle(c, f) { f === undefined ? (this.s.has(c) ? this.s.delete(c) : this.s.add(c)) : (f ? this.s.add(c) : this.s.delete(c)); },
+      contains(c) { return this.s.has(c); }
+    },
+    dataset: {}, onclick: null, oninput: null, onchange: null,
+    addEventListener() {}, click() {}, closest: () => null,
+    play() { return Promise.resolve(); }, pause() {}, preload: ''
+  };
+}
+function boot() {
+  const html = pread('index.html');
+  const store = {};
+  const getEl = id => (store[id] = store[id] || makeEl());
+  const rootStyle = { props: {}, setProperty(k, v) { this.props[k] = v; } };
+  const db = { tracks: [], playlists: [], meta: {} };
+  const StoreStub = {
+    allTracks: () => Promise.resolve(db.tracks),
+    putTrack: t => { const i = db.tracks.findIndex(x => x.id === t.id); i < 0 ? db.tracks.push(t) : db.tracks[i] = t; return Promise.resolve(1); },
+    getPlaylists: () => Promise.resolve(db.playlists),
+    putPlaylist: p => { db.playlists.push(p); return Promise.resolve(1); }
+  };
+  class MockAudio { constructor() { this.volume = 1; this.currentTime = 0; this.duration = 0; } play() { return Promise.resolve(); } pause() {} addEventListener() {} }
+  const ctx = {
+    document: {
+      documentElement: { style: rootStyle },
+      getElementById: getEl, querySelectorAll: () => [], addEventListener() {}
+    },
+    window: { addEventListener() {} },
+    navigator: { serviceWorker: { register: () => Promise.resolve() } },
+    localStorage: { getItem: () => null, setItem() {} },
+    URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
+    Audio: MockAudio, Core: require('../music-app/core.js'), Store: StoreStub,
+    console: { log() {}, warn() {}, error() {} },
+    setInterval: () => 1, clearInterval() {},
+    setTimeout: (fn) => { try { fn(); } catch (e) {} return 1; }, clearTimeout() {}
+  };
+  // 浏览器中 window === globalThis，桩里需让 window 能取到 Core/Store
+  ctx.window.Core = ctx.Core;
+  ctx.window.Store = ctx.Store;
+  vm.createContext(ctx);
+  const code = ['core.js', 'store.js', 'app.js'].map(f => {
+    const txt = pread(f);
+    if (f === 'store.js') return ''; // 用 StoreStub 替代真实 IndexedDB
+    return txt;
+  }).join('\n');
+  vm.runInContext(code, ctx);
+  return { html, ctx, store, rootStyle, db, api: ctx.window.__app };
+}
+
+test('PWA 文件结构完整', () => {
+  for (const f of ['index.html', 'styles.css', 'app.js', 'core.js', 'store.js', 'sw.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png']) {
+    assert.ok(fs.existsSync(path.join(DIR, f)), '缺少 ' + f);
+  }
+});
+
+test('index.html 结构：端共用 DOM 与品牌', () => {
+  const h = pread('index.html');
+  for (const id of ['app', 'nav', 'content', 'dock', 'mini', 'tabbar', 'themeBtn', 'fontBtn', 'search', 'file', 'play', 'next', 'prev', 'progress', 'volume', 'installMini', 'dropHint', 'toast']) {
+    assert.ok(h.includes(`id="${id}"`), `缺少 #${id}`);
+  }
+  assert.ok(h.includes('李火旺'), '品牌名缺失');
+  assert.ok(h.includes('<div class="logo">李</div>'), 'logo 字符缺失');
+  assert.ok(h.includes('manifest.webmanifest'), '未引用 manifest');
+  assert.ok(h.includes('rel="manifest"'), '缺少 manifest link');
+  assert.ok(h.includes('theme-color'), '缺少主题色元信息');
+  assert.ok(h.includes('apple-touch-icon'), '缺少 iOS 图标');
+  assert.ok(h.includes('data-nav="library"') && h.includes('data-action="import"'), '导航/导入缺失');
+});
+
+test('manifest 配置正确', () => {
+  const m = JSON.parse(pread('manifest.webmanifest'));
+  assert.equal(m.display, 'standalone', '非独立窗口模式');
+  assert.equal(m.name, '李火旺 · 本地音乐');
+  assert.equal(m.short_name, '本地音乐');
+  assert.ok(m.icons.length >= 2, '图标不足');
+  assert.ok(m.icons.every(i => fs.existsSync(path.join(DIR, i.src.replace('./', '')))), '图标文件缺失');
+  assert.ok(m.start_url.includes('index.html'), 'start_url 错误');
+});
+
+test('Service Worker 预缓存外壳与离线回退', () => {
+  const sw = pread('sw.js');
+  assert.ok(sw.includes("'install'"), '缺少 install');
+  assert.ok(sw.includes("'activate'"), '缺少 activate');
+  assert.ok(sw.includes("'fetch'"), '缺少 fetch 拦截');
+  assert.ok(sw.includes('skipWaiting'), '未 skipWaiting');
+  assert.ok(sw.includes('caches.match'), '未使用缓存优先');
+  for (const f of ['./index.html', './styles.css', './app.js', './core.js', './store.js', './manifest.webmanifest']) {
+    assert.ok(sw.includes(`'${f}'`), '未预缓存 ' + f);
+  }
+  assert.ok(sw.includes('caches.match(\'./index.html\')'), '无离线回退');
+});
+
+test('响应式：桌面三栏 + 手机断点', () => {
+  const css = pread('styles.css');
+  assert.ok(css.includes('grid-template-columns:212px 1fr 320px'), '桌面三栏布局缺失');
+  assert.ok(/@media\(max-width:860px\)/.test(css), '手机断点缺失');
+  assert.ok(css.includes('.mini{display:flex'), '手机迷你播放条缺失');
+  assert.ok(css.includes('.dock.show{display:flex}'), '全屏播放页缺失');
+  assert.ok(css.includes('backdrop-filter:blur(34px) saturate(1.55)'), '增强玻璃质感缺失');
+  assert.ok(css.includes('--sh-in'), '玻璃内描边层次缺失');
+});
+
+test('PWA 零网络请求', () => {
+  const files = ['index.html', 'styles.css', 'app.js', 'sw.js', 'manifest.webmanifest'];
+  for (const f of files) {
+    const s = pread(f);
+    assert.ok(!/https?:\/\//i.test(s), f + ' 出现外部 URL');
+    assert.ok(!/<link[^>]+href="https?:/i.test(s), f + ' 出现外链');
+  }
+});
+
+test('Store 使用 IndexedDB 持久化音频 Blob', () => {
+  const s = pread('store.js');
+  assert.ok(s.includes("indexedDB.open"), '未使用 IndexedDB');
+  assert.ok(s.includes("createObjectStore('tracks'"), '缺少曲目存储');
+  assert.ok(s.includes('putTrack'), '缺少写曲目接口');
+  assert.ok(s.includes('allTracks'), '缺少读曲目接口');
+  assert.ok(s.includes("createObjectStore('playlists'"), '缺少歌单存储');
+  assert.ok(s.includes('getMeta') && s.includes('setMeta'), '缺少元数据持久化');
+});
+
+test('Core 文件名解析与离线封面（复用模块）', () => {
+  const Core = require('../music-app/core.js');
+  const m = Core.parseFilename('周杰伦 - 晴天.mp3');
+  assert.equal(m.artist, '周杰伦');
+  assert.equal(m.title, '晴天');
+  assert.ok(Core.isAudioFile('song.flac'));
+  assert.ok(!Core.isAudioFile('notes.txt'));
+  assert.ok(Core.coverGradient('晴天').startsWith('linear-gradient'));
+});
+
+test('应用启动：以示例曲库渲染且接口齐全', () => {
+  const { api, store } = boot();
+  assert.equal(api.state.view, 'library');
+  assert.ok(api.all().length > 0, '初始曲库为空');
+  assert.ok(store.content.innerHTML.includes('本地曲库'), '未渲染内容');
+  for (const fn of ['play', 'pause', 'toggle', 'next', 'prev', 'importFiles', 'toggleFav', 'applyTheme', 'applyFont', 'openPlayer', 'closePlayer', 'doInstall']) {
+    assert.equal(typeof api[fn], 'function', '缺少接口 ' + fn);
+  }
+});
+
+test('本地导入写入 IndexedDB 并纳入曲库', async () => {
+  const { api, db } = boot();
+  const before = api.all().length;
+  const files = [{ name: '林俊杰 - 江南.mp3', type: 'audio/mpeg', size: 1234 }];
+  const added = await api.importFiles(files);
+  assert.equal(added, 1, '导入数量错误');
+  assert.equal(db.tracks.length, 1, '未写入 IndexedDB');
+  assert.equal(db.tracks[0].artist, '林俊杰', '元数据解析错误');
+  assert.ok(db.tracks[0].blob, '音频 Blob 未保存');
+  assert.equal(api.all().length, before + 1, '曲库未更新');
+});
+
+test('播放/暂停/切歌/喜欢可用', () => {
+  const { api } = boot();
+  assert.equal(api.state.playing, false);
+  api.play(0); assert.equal(api.state.playing, true); assert.equal(api.state.idx, 0);
+  api.pause(); assert.equal(api.state.playing, false);
+  api.toggle(); assert.equal(api.state.playing, true);
+  const cur = api.state.idx; api.next(); assert.notEqual(api.state.idx, cur, '切歌失败');
+  const t = api.all()[0], fav = t.fav; api.toggleFav(0); assert.notEqual(api.all()[0].fav, fav, '喜欢切换失败');
+});
+
+test('主题/字体切换注入 CSS 变量', () => {
+  const { api, store, rootStyle } = boot();
+  const t0 = api.state.theme;
+  store.themeBtn.onclick();
+  assert.equal(api.state.theme, (t0 + 1) % api.THEMES.length);
+  assert.ok(rootStyle.props['--blue'], '主题变量未注入');
+  const f0 = api.state.font;
+  store.fontBtn.onclick();
+  assert.equal(api.state.font, (f0 + 1) % api.FONTS.length);
+  assert.ok(rootStyle.props['--font'], '字体变量未注入');
+});
+
+test('安装按钮与全屏播放页接口可用', () => {
+  const { api, store } = boot();
+  assert.doesNotThrow(() => api.doInstall());
+  store.mini.onclick();
+  assert.ok(store.dock.classList.contains('show'), '未打开全屏播放页');
+  api.closePlayer();
+  assert.ok(!store.dock.classList.contains('show'), '未关闭全屏播放页');
+});

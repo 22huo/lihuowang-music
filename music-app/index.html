@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>李火旺 · 本地音乐</title>
+<meta name="description" content="完全离线的跨端本地音乐播放器" />
+<meta name="theme-color" content="#8FB8DE" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" href="./icons/icon-192.png" />
+<link rel="apple-touch-icon" href="./icons/icon-192.png" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div><div class="grain"></div></div>
+
+<div class="app" id="app">
+  <!-- 桌面左侧栏 -->
+  <aside class="sidebar glass">
+    <div class="brand">
+      <div class="logo">李</div>
+      <div><div class="brand-name">李火旺</div><div class="brand-sub">LOCAL MUSIC</div></div>
+    </div>
+    <div class="nav-label">音乐库</div>
+    <nav class="nav" id="nav">
+      <div class="nav-item active" data-nav="library"><span class="ic">♪</span>本地曲库<span class="badge" id="navCount">0</span></div>
+      <div class="nav-item" data-nav="favorites"><span class="ic">♥</span>我喜欢的</div>
+      <div class="nav-item" data-nav="playlists"><span class="ic">▤</span>我的歌单<span class="badge" id="plCount">4</span></div>
+      <div class="nav-item" data-action="import"><span class="ic">＋</span>导入音乐</div>
+    </nav>
+    <div class="side-foot">
+      <div class="on"><i></i>完全离线 · 数据仅在本地</div>
+      <div class="st" id="footStat">0 首曲目<br/>本地存储 · 重启保留</div>
+      <button class="install-mini" id="installMini" hidden>安装到设备</button>
+    </div>
+  </aside>
+
+  <!-- 主内容 -->
+  <main class="main">
+    <header class="topbar glass">
+      <div class="crumb"><span id="viewTitle">本地曲库</span><small id="viewSub">整理你的本地音乐</small></div>
+      <div class="spacer"></div>
+      <div class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="search" type="text" placeholder="搜索歌曲、歌手、专辑" /></div>
+      <div class="ib theme" id="themeBtn" title="切换配色"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 9 9c0-1.7-1.3-3-3-3h-1.5a2.5 2.5 0 0 1 0-5H12z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><i class="dot"></i></div>
+      <div class="ib font" id="fontBtn" title="切换字体"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5h16v2M9 5v14M15 5v14M6 19h6M12 19h6"/></svg><i class="dot"></i></div>
+      <div class="btn-import" data-action="import"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 18h16"/></svg><span>导入音乐</span></div>
+      <input type="file" id="file" accept="audio/*" multiple />
+    </header>
+    <div class="drop-hint" id="dropHint">松开鼠标导入本地音乐</div>
+    <div class="content" id="content"></div>
+  </main>
+
+  <!-- 桌面右侧播放面板 / 手机全屏播放页共用 -->
+  <aside class="dock glass" id="dock">
+    <div class="dock-bg" id="dockBg"></div>
+    <div class="dock-head" id="dockHead"><span>正在播放</span><span class="dock-close" id="dockClose">收起 ⌄</span></div>
+    <div class="dock-cover spin" id="dockCover"><svg width="70" height="70" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+    <div class="dock-title" id="dockTitle">还没有曲目</div>
+    <div class="dock-artist" id="dockArtist">导入本地音乐开始播放</div>
+    <div class="lyric" id="lyric"></div>
+    <div class="ctrls">
+      <div class="ctrl on" id="shuffle" title="随机"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3l4 4-4 4V8h-3l-3 4 3 4h3v-3l4 4-4 4v-3h-4l-4-5 4-5h4z"/></svg></div>
+      <div class="ctrl" id="prev" title="上一曲"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></div>
+      <div class="ctrl play" id="play" title="播放/暂停"></div>
+      <div class="ctrl" id="next" title="下一曲"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></div>
+      <div class="ctrl on" id="repeat" title="循环"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></div>
+    </div>
+    <div class="pbar"><span class="t" id="curTime">00:00</span><input type="range" id="progress" min="0" max="100" value="0" step="0.1" /><span class="t r" id="durTime">00:00</span></div>
+    <div class="vol"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+      <input type="range" id="volume" min="0" max="100" value="70" /></div>
+    <div class="queue"><h3>播放队列</h3><div id="queueList"></div></div>
+  </aside>
+
+  <!-- 手机迷你播放条 -->
+  <div class="mini" id="mini">
+    <div class="cover" id="miniCover"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+    <div class="mi"><div class="mt" id="miniTitle">还没有曲目</div><div class="ma" id="miniArtist">导入本地音乐开始播放</div></div>
+    <div class="mp" id="miniPlay"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+    <div class="mq" id="miniNext">⏭</div>
+  </div>
+
+  <!-- 手机底部导航 -->
+  <nav class="tabbar" id="tabbar">
+    <div class="tab active" data-nav="library"><span>♪</span>曲库</div>
+    <div class="tab" data-nav="favorites"><span>♥</span>喜欢</div>
+    <div class="tab import" data-action="import"><span>＋</span></div>
+    <div class="tab" data-nav="playlists"><span>▤</span>歌单</div>
+    <div class="tab" data-action="openplayer"><span>▶</span>播放</div>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="./core.js"></script>
+<script src="./store.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
