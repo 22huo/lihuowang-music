@@ -50,7 +50,8 @@ console.log('=== 2. HTML 内联脚本语法 ===');
 const htmls = [
   'index.html', 'pc-demo.html', 'mobile-demo.html', 'compare.html',
   'pc-demo-v3.html', 'mobile-demo-v3.html', 'compare-v3.html',
-  'pc-demo-v4.html', 'mobile-demo-v4.html', 'compare-v4.html'
+  'pc-demo-v4.html', 'mobile-demo-v4.html', 'compare-v4.html',
+  'glass-demo-pc.html', 'glass-demo-mobile.html', 'compare-glass.html'
 ];
 for (const f of htmls) {
   test(`${f} 脚本语法`, () => {

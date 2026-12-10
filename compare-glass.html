@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>本地音乐 · 深色玻璃拟态双端对比</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#0C1024;color:#E8EEFF;min-height:100vh;display:flex;flex-direction:column}
+.head{padding:18px 26px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:14px;
+  background:linear-gradient(90deg,rgba(79,141,255,.12),rgba(255,122,184,.1))}
+.head .pill{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,#4F8DFF,#FF7AB8);box-shadow:0 0 12px rgba(255,122,184,.6)}
+.head .title{font-size:16px;font-weight:700;letter-spacing:.5px}
+.head .sub{font-size:12px;color:#A9B6D4}
+.wrap{flex:1;display:grid;grid-template-columns:1fr 400px;gap:16px;padding:18px;min-height:0}
+.panel{border:1px solid rgba(255,255,255,.1);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:#0A0E20}
+.panel .bar{padding:11px 16px;font-size:12.5px;color:#C6D2EE;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,.08)}
+.panel .bar i{width:7px;height:7px;border-radius:50%}
+.bar .pc i{background:#4F8DFF}.bar .mb i{background:#FF7AB8}
+.panel iframe{flex:1;width:100%;border:0;background:#0A0E20}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="pill"></div>
+    <div class="title">本地音乐 · 深色玻璃拟态播放器</div>
+    <div class="sub">蓝粉双调 · 玻璃质感 · 蓝粉光晕光斑 · 纯本地播放</div>
+  </div>
+  <div class="wrap">
+    <div class="panel">
+      <div class="bar pc"><i></i>桌面端 · 居中偏左大卡片</div>
+      <iframe src="glass-demo-pc.html" title="PC 端"></iframe>
+    </div>
+    <div class="panel">
+      <div class="bar mb"><i></i>手机端 · 竖屏垂直堆叠</div>
+      <iframe src="glass-demo-mobile.html" title="移动端"></iframe>
+    </div>
+  </div>
+</body>
+</html>
