@@ -270,13 +270,17 @@
   document.addEventListener('dragover', e => e.preventDefault());
   document.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('dropHint').classList.remove('show'); if (e.dataTransfer && e.dataTransfer.files) importFiles(e.dataTransfer.files); });
 
-  // PWA 安装
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; const b = $('installMini'); if (b) b.hidden = false; });
+  // PWA 安装（桌面侧栏按钮 + 手机顶栏按钮）
+  function revealInstall() {
+    for (const id of ['installMini', 'installTop']) { const b = $(id); if (b) b.hidden = false; }
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; revealInstall(); });
   function doInstall() {
     if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(() => { deferredPrompt = null; }); }
     else toast('请用浏览器菜单中的「安装应用 / 添加到主屏幕」');
   }
   $('installMini').onclick = doInstall;
+  $('installTop').onclick = doInstall;
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 
   // 启动

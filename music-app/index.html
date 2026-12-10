@@ -6,10 +6,15 @@
 <title>李火旺 · 本地音乐</title>
 <meta name="description" content="完全离线的跨端本地音乐播放器" />
 <meta name="theme-color" content="#8FB8DE" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="李火旺" />
+<meta name="mobile-web-app-capable" content="yes" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="icon" href="./icons/icon-192.png" />
 <link rel="apple-touch-icon" href="./icons/icon-192.png" />
 <link rel="stylesheet" href="./styles.css" />
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 </head>
 <body>
 <div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div><div class="grain"></div></div>
@@ -44,6 +49,7 @@
         <input id="search" type="text" placeholder="搜索歌曲、歌手、专辑" /></div>
       <div class="ib theme" id="themeBtn" title="切换配色"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 9 9c0-1.7-1.3-3-3-3h-1.5a2.5 2.5 0 0 1 0-5H12z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><i class="dot"></i></div>
       <div class="ib font" id="fontBtn" title="切换字体"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5h16v2M9 5v14M15 5v14M6 19h6M12 19h6"/></svg><i class="dot"></i></div>
+      <div class="ib install-top" id="installTop" title="安装到设备"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg></div>
       <div class="btn-import" data-action="import"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 18h16"/></svg><span>导入音乐</span></div>
       <input type="file" id="file" accept="audio/*" multiple />
     </header>

@@ -77,7 +77,7 @@ test('PWA 文件结构完整', () => {
 
 test('index.html 结构：端共用 DOM 与品牌', () => {
   const h = pread('index.html');
-  for (const id of ['app', 'nav', 'content', 'dock', 'mini', 'tabbar', 'themeBtn', 'fontBtn', 'search', 'file', 'play', 'next', 'prev', 'progress', 'volume', 'installMini', 'dropHint', 'toast']) {
+  for (const id of ['app', 'nav', 'content', 'dock', 'mini', 'tabbar', 'themeBtn', 'fontBtn', 'installTop', 'search', 'file', 'play', 'next', 'prev', 'progress', 'volume', 'installMini', 'dropHint', 'toast']) {
     assert.ok(h.includes(`id="${id}"`), `缺少 #${id}`);
   }
   assert.ok(h.includes('李火旺'), '品牌名缺失');
@@ -86,6 +86,8 @@ test('index.html 结构：端共用 DOM 与品牌', () => {
   assert.ok(h.includes('rel="manifest"'), '缺少 manifest link');
   assert.ok(h.includes('theme-color'), '缺少主题色元信息');
   assert.ok(h.includes('apple-touch-icon'), '缺少 iOS 图标');
+  assert.ok(h.includes('apple-mobile-web-app-capable" content="yes"'), '缺少 iOS 全屏安装支持');
+  assert.ok(h.includes('apple-mobile-web-app-title'), '缺少 iOS 安装名称');
   assert.ok(h.includes('data-nav="library"') && h.includes('data-action="import"'), '导航/导入缺失');
 });
 
@@ -122,13 +124,16 @@ test('响应式：桌面三栏 + 手机断点', () => {
   assert.ok(css.includes('--sh-in'), '玻璃内描边层次缺失');
 });
 
-test('PWA 零网络请求', () => {
+test('PWA 零网络请求（仅放行可选的匿名访问统计脚本）', () => {
   const files = ['index.html', 'styles.css', 'app.js', 'sw.js', 'manifest.webmanifest'];
+  // 发布流程要求接入的可选匿名访问统计：异步加载、失败不影响离线使用，故放行且仅限此一条。
+  const analyticsTag = '<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>';
   for (const f of files) {
-    const s = pread(f);
+    const s = pread(f).split(analyticsTag).join('');
     assert.ok(!/https?:\/\//i.test(s), f + ' 出现外部 URL');
     assert.ok(!/<link[^>]+href="https?:/i.test(s), f + ' 出现外链');
   }
+  assert.ok(pread('index.html').includes(analyticsTag), '缺少匿名访问统计脚本');
 });
 
 test('Store 使用 IndexedDB 持久化音频 Blob', () => {
@@ -202,4 +207,18 @@ test('安装按钮与全屏播放页接口可用', () => {
   assert.ok(store.dock.classList.contains('show'), '未打开全屏播放页');
   api.closePlayer();
   assert.ok(!store.dock.classList.contains('show'), '未关闭全屏播放页');
+});
+
+test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
+  const { store } = boot();
+  assert.equal(typeof store.installMini.onclick, 'function', '侧栏安装按钮未绑定');
+  assert.equal(typeof store.installTop.onclick, 'function', '顶栏安装按钮未绑定');
+  const css = pread('styles.css');
+  assert.ok(/\.install-top\{display:none/.test(css), '安装按钮桌面端应隐藏');
+  assert.ok(/\.install-top\{display:flex\}/.test(css), '安装按钮手机端应显示');
+});
+
+test('Service Worker 缓存版本已升级', () => {
+  const sw = pread('sw.js');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v2'/.test(sw), '缓存未升级到 v2');
 });
