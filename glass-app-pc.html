@@ -3,17 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>一曲断肠 · 本地音乐（粉蓝玻璃 · 桌面端）</title>
+<title>李火旺 · 本地音乐（粉蓝玻璃 · 桌面端）</title>
 <style>
 :root{
   --blue:#8FB8DE; --blue-d:#76A5D1; --blue-l:#B8D0E8; --blue-soft:rgba(143,184,222,.16);
   --pink:#E0B5C0; --pink-d:#D19AA7; --pink-l:#EED2D9; --pink-soft:rgba(224,181,192,.18);
   --c1:#EEF3F9; --c2:#F6F0F4; --c3:#EDF2F8;
   --ink:#333945; --ink-2:#7A8497; --muted:#A7B0C0;
-  --glass:rgba(255,255,255,.56); --glass-2:rgba(255,255,255,.74); --glass-3:rgba(255,255,255,.42);
-  --line:rgba(255,255,255,.72); --line-2:rgba(143,184,222,.2);
-  --sh:0 10px 30px rgba(120,150,190,.14),0 2px 8px rgba(120,150,190,.08);
-  --sh-lg:0 20px 50px rgba(120,150,190,.2);
+  --glass:rgba(255,255,255,.5); --glass-2:rgba(255,255,255,.68); --glass-3:rgba(255,255,255,.38);
+  --glass-hi:rgba(255,255,255,.58);
+  --line:rgba(255,255,255,.86); --line-2:rgba(143,184,222,.24);
+  --sh:0 14px 40px rgba(120,150,190,.17),0 5px 14px rgba(120,150,190,.10),0 1px 3px rgba(120,150,190,.06);
+  --sh-lg:0 26px 64px rgba(120,150,190,.25),0 10px 22px rgba(120,150,190,.14);
+  --sh-in:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.26);
   --r:18px; --font:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -27,22 +29,33 @@ body{font-family:var(--font);color:var(--ink);overflow:hidden;font-size:13px;-we
     linear-gradient(135deg,var(--c1),var(--c2) 55%,var(--c3));
   transition:background .5s ease}
 .bg{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
-.bg .orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5}
+.bg .orb{position:absolute;border-radius:50%;filter:blur(58px);opacity:.62}
+.bg .orb::after{content:"";position:absolute;inset:22%;border-radius:50%;background:inherit;filter:blur(26px);opacity:.8}
 .o1{width:32vw;height:32vw;left:2%;top:-10%;background:var(--blue-l)}
 .o2{width:30vw;height:30vw;right:0;top:4%;background:var(--pink-l)}
 .o3{width:34vw;height:34vw;right:6%;bottom:-16%;background:var(--blue-l)}
+.o4{width:22vw;height:22vw;left:32%;top:38%;background:var(--pink-l);opacity:.5}
+.bg .grain{position:absolute;inset:0;opacity:.35;
+  background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.7) 1px,transparent 0);
+  background-size:22px 22px}
 .app{position:relative;z-index:1;height:100vh;display:grid;grid-template-columns:212px 1fr 320px;gap:16px;padding:16px}
 
-/* ===== 玻璃基类 ===== */
-.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);
-  backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);
-  box-shadow:var(--sh),inset 0 1px 0 rgba(255,255,255,.85)}
+/* ===== 玻璃基类（多层折射：底光 + 主体 + 顶缘高光 + 双描边） ===== */
+.glass{background:
+    linear-gradient(125deg,rgba(255,255,255,.46),rgba(255,255,255,.06) 26%,transparent 55%,rgba(255,255,255,.14)),
+    linear-gradient(160deg,var(--glass-hi),var(--glass) 46%,var(--glass-3));
+  border:1px solid var(--line);border-radius:var(--r);
+  backdrop-filter:blur(34px) saturate(1.55);-webkit-backdrop-filter:blur(34px) saturate(1.55);
+  box-shadow:var(--sh),var(--sh-in)}
 
 /* 左侧栏 */
 .sidebar{padding:22px 16px;display:flex;flex-direction:column;overflow:hidden}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 22px}
-.logo{width:40px;height:40px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;
-  background:linear-gradient(135deg,var(--blue),var(--pink));box-shadow:0 8px 20px rgba(143,184,222,.4),inset 0 1px 1px rgba(255,255,255,.6)}
+.logo{width:42px;height:42px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;position:relative;
+  font-size:19px;font-weight:800;letter-spacing:0;
+  background:linear-gradient(140deg,var(--blue),var(--pink));
+  box-shadow:0 10px 24px rgba(143,184,222,.44),inset 0 1px 1px rgba(255,255,255,.7),inset 0 -2px 4px rgba(209,154,167,.35)}
+.logo::after{content:"";position:absolute;inset:3px;border-radius:11px;border:1px solid rgba(255,255,255,.45);pointer-events:none}
 .brand-name{font-size:18px;font-weight:800;letter-spacing:2px;color:var(--ink)}
 .brand-sub{font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:2px}
 .nav-label{font-size:10.5px;color:var(--muted);letter-spacing:1.5px;padding:12px 10px 8px}
@@ -202,12 +215,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
 </style>
 </head>
 <body>
-<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div><div class="grain"></div></div>
 <div class="app">
   <aside class="sidebar glass">
     <div class="brand">
-      <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
-      <div><div class="brand-name">一曲断肠</div><div class="brand-sub">LOCAL MUSIC</div></div>
+      <div class="logo">李</div>
+      <div><div class="brand-name">李火旺</div><div class="brand-sub">LOCAL MUSIC</div></div>
     </div>
     <div class="nav-label">音乐库</div>
     <nav class="nav" id="nav">

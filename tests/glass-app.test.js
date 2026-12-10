@@ -60,8 +60,10 @@ for (const f of FILES) {
     for (const id of [...ids, ...specific]) {
       assert.ok(h.includes(`id="${id}"`), `缺少 #${id}`);
     }
-    assert.ok(h.includes('一曲断肠'), '品牌名缺失');
+    assert.ok(h.includes('李火旺'), '品牌名缺失');
+    assert.ok(!h.includes('一曲断肠'), '旧品牌名残留');
     assert.ok(h.includes('搜索歌曲、歌手、专辑'), '搜索占位缺失');
+    assert.ok(/<div class="logo">李<\/div>/.test(h), 'logo 字符缺失');
   });
 
   test(`${f} 粉蓝低饱和配色落地`, () => {
@@ -76,10 +78,15 @@ for (const f of FILES) {
 
   test(`${f} 玻璃质感与层次感特征`, () => {
     const h = read(f);
-    assert.ok(/backdrop-filter:\s*blur/.test(h), '缺少玻璃模糊');
+    assert.ok(/backdrop-filter:\s*blur\(34px\)/.test(h), '玻璃模糊强度不足');
+    assert.ok(h.includes('backdrop-filter:blur(34px) saturate(1.55)'), '玻璃饱和度层次缺失');
     assert.ok(h.includes('inset 0 1px 0 rgba(255,255,255'), '缺少内高光层次');
-    assert.ok((h.match(/radial-gradient/g) || []).length >= 4, '背景光晕层次不足');
+    assert.ok(h.includes('--sh-in'), '玻璃内描边层次变量缺失');
+    assert.ok((h.match(/linear-gradient/g) || []).length >= 8, '玻璃多层渐变不足');
+    assert.ok((h.match(/radial-gradient/g) || []).length >= 5, '背景光晕层次不足');
     assert.ok(/filter:blur\(/.test(h), '缺少光斑模糊');
+    assert.ok(h.includes('o4'), '新增光斑层缺失');
+    assert.ok(h.includes('grain'), '细腻颗粒层缺失');
     assert.ok(h.includes('box-shadow'), '缺少投影层次');
     assert.ok(h.includes('animation:spin'), '唱片旋转动效缺失');
   });
