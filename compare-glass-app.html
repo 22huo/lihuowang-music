@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>一曲断肠 · 粉蓝玻璃双端对比</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;
+  color:#333945;background:linear-gradient(135deg,#EEF3F9,#F6F0F4 55%,#EDF2F8)}
+.head{padding:16px 24px;display:flex;align-items:center;gap:13px;border-bottom:1px solid rgba(143,184,222,.25);
+  background:rgba(255,255,255,.5);backdrop-filter:blur(20px)}
+.pill{width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#8FB8DE,#E0B5C0);box-shadow:0 0 14px rgba(224,181,192,.6)}
+.title{font-size:15px;font-weight:800;letter-spacing:.5px}
+.sub{font-size:11.5px;color:#7A8497}
+.wrap{flex:1;display:grid;grid-template-columns:1fr 410px;gap:16px;padding:18px;min-height:0}
+.panel{border:1px solid rgba(255,255,255,.8);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;
+  background:rgba(255,255,255,.4);box-shadow:0 12px 34px rgba(120,150,190,.16)}
+.bar{padding:11px 16px;font-size:12.5px;color:#5c6a7d;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(143,184,222,.2)}
+.bar i{width:8px;height:8px;border-radius:50%}.bar.pc i{background:#8FB8DE}.bar.mb i{background:#E0B5C0}
+.panel iframe{flex:1;width:100%;border:0;background:#EEF3F9}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+  <div class="head"><div class="pill"></div><div class="title">一曲断肠 · 本地音乐播放器</div>
+    <div class="sub">粉蓝交织玻璃质感 · 低饱和 · 功能完整 · 双端对比</div></div>
+  <div class="wrap">
+    <div class="panel"><div class="bar pc"><i></i>桌面端 · 左分类 / 中曲库 / 右播放面板</div>
+      <iframe src="glass-app-pc.html" title="PC 端"></iframe></div>
+    <div class="panel"><div class="bar mb"><i></i>手机端 · 竖屏堆叠 / 迷你条 / 全屏播放页</div>
+      <iframe src="glass-app-mobile.html" title="移动端"></iframe></div>
+  </div>
+</body>
+</html>
