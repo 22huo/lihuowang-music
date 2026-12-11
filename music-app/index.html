@@ -64,7 +64,11 @@
     <div class="dock-cover spin" id="dockCover"><svg width="70" height="70" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
     <div class="dock-title" id="dockTitle">还没有曲目</div>
     <div class="dock-artist" id="dockArtist">导入本地音乐开始播放</div>
-    <div class="lyric" id="lyric"></div>
+    <div class="lyric" id="lyric" aria-label="音频律动">
+      <canvas id="vizCanvas" width="320" height="104"></canvas>
+      <div class="viz-bars" id="vizBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="viz-hint" id="vizHint">♪ 导入本地音乐，开启律动</div>
+    </div>
     <div class="mode-row"><button class="mode-chip" id="shuffle" title="点击切换播放方式"><span id="modeIcon">↻</span><span id="modeLabel">列表循环</span></button></div>
     <div class="ctrls">
       <div class="ctrl" id="prev" title="上一曲"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></div>

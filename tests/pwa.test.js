@@ -226,7 +226,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v3'/.test(sw), '缓存未升级到 v3');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v4'/.test(sw), '缓存未升级到 v4');
 });
 
 // ===== 本次新增功能 =====
@@ -332,4 +332,57 @@ test('cycleMode 切换播放方式并更新界面', () => {
   api.cycleMode(); api.cycleMode();
   assert.equal(api.state.playMode, 'shuffle');
   assert.equal(store.modeIcon.textContent, '⤨');
+});
+
+test('播放面板：律动结构取代假歌词', () => {
+  const h = pread('index.html');
+  for (const id of ['vizCanvas', 'vizBars', 'vizHint']) assert.ok(h.includes(`id="${id}"`), `缺少律动节点 #${id}`);
+  const js = pread('app.js'), css = pread('styles.css');
+  assert.ok(!js.includes('DEMO_LYRICS'), '假歌词常量未移除');
+  assert.ok(js.includes('getByteFrequencyData'), '未接入频谱分析');
+  assert.ok(js.includes('createMediaElementSource'), '未接入 Web Audio');
+  assert.ok(css.includes('@keyframes vizPulse'), '缺少 CSS 律动兜底动画');
+  assert.ok(css.includes('.lyric.live'), '缺少真实频谱模式样式');
+});
+
+test('律动降级：无 Web Audio 时用 CSS 律动且不报错', () => {
+  const { api, store } = boot();
+  const mode = api.vizStart(true); // 测试桩无 AudioContext/canvas → 降级
+  assert.equal(mode, 'css');
+  assert.ok(store.lyric.classList.contains('playing'), 'CSS 律动未启动');
+  api.vizStop();
+  assert.ok(!store.lyric.classList.contains('playing'), 'CSS 律动未停止');
+});
+
+test('律动真实模式：有 AudioContext 时建立频谱分析并绘制', () => {
+  const { api, ctx, store } = boot();
+  let rafCalls = 0;
+  ctx.window.requestAnimationFrame = () => { rafCalls++; return 1; };
+  ctx.window.cancelAnimationFrame = () => {};
+  const FakeAnalyser = function () { this.frequencyBinCount = 64; this.connect = () => {}; this.getByteFrequencyData = arr => { for (let i = 0; i < arr.length; i++) arr[i] = 120; }; };
+  const FakeAC = function () { this.state = 'running'; this.destination = {}; this.createMediaElementSource = () => ({ connect() {} }); this.createAnalyser = () => new FakeAnalyser(); this.resume = () => Promise.resolve(); };
+  ctx.window.AudioContext = FakeAC;
+  const cv = store.vizCanvas || (ctx.document.getElementById('vizCanvas'));
+  cv.getContext = () => ({ clearRect() {}, createLinearGradient() { return { addColorStop() {} }; }, beginPath() {}, roundRect() {}, fill() {}, fillRect() {} });
+  const mode = api.vizStart(true);
+  assert.equal(mode, 'live', '未进入真实频谱模式');
+  assert.ok(store.lyric.classList.contains('live'), '未切换 live 样式');
+  assert.ok(api.viz.analyser, '分析器未建立');
+  assert.equal(api.viz.freq.length, 64, '频谱数组长度错误');
+  assert.ok(rafCalls >= 1, '动画帧未启动');
+  api.vizStop();
+});
+
+test('播放/暂停联动律动状态', () => {
+  const { api, store } = boot();
+  api.play(0);
+  assert.ok(store.lyric.classList.contains('has-track'), '有曲目未标记');
+  assert.ok(store.lyric.classList.contains('playing'), '播放时律动未启动');
+  api.pause();
+  assert.ok(!store.lyric.classList.contains('playing'), '暂停后律动未停');
+});
+
+test('律动模块已暴露到测试接口', () => {
+  const { api } = boot();
+  for (const k of ['viz', 'vizStart', 'vizStop', 'vizUpdate', 'vizInitAudio']) assert.ok(api[k], '缺少接口 ' + k);
 });

@@ -34,8 +34,6 @@
     { name: '未完成的夏天', c1: '#E0B5C0', c2: '#EED2D9' }, { name: '凌晨四点', c1: '#A3B2D4', c2: '#C9D2E6' },
     { name: 'Midnight Echo', c1: '#7C93C9', c2: '#A68FC4' }, { name: 'Golden Hour', c1: '#E8B48A', c2: '#D99AA8' }
   ];
-  const DEMO_LYRICS = ['本地音乐', '每一首歌都留在你的设备', '不上传 不联网', '只在需要响起的时候', '安静地陪伴', '把喜欢的声音收进曲库'];
-
   const state = {
     view: 'library', filter: 'all', grid: false, q: '', sort: 'recent',
     idx: 0, playing: false, playMode: 'loop', vol: 70, pos: 0,
@@ -65,6 +63,87 @@
   function coverFor(t) { const al = DEMO_ALBUMS.find(a => a.name === t.album); return al ? `linear-gradient(135deg,${al.c1},${al.c2})` : grad(t.title || t.fileName || t.id); }
 
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1600); }
+
+  // ===== 音频律动可视化：Web Audio 真实频谱 + CSS 动画兜底，全程本地 =====
+  const viz = { ctx: null, analyser: null, source: null, freq: null, raf: 0, canvas: null, c2d: null, mode: 'off' };
+
+  function vizInitAudio() {
+    if (viz.analyser) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try {
+      viz.ctx = new AC();
+      viz.source = viz.ctx.createMediaElementSource(audio);
+      viz.analyser = viz.ctx.createAnalyser();
+      viz.analyser.fftSize = 128;
+      viz.analyser.smoothingTimeConstant = 0.82;
+      viz.freq = new Uint8Array(viz.analyser.frequencyBinCount);
+      viz.source.connect(viz.analyser);
+      viz.analyser.connect(viz.ctx.destination);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function vizDraw() {
+    viz.raf = (typeof window.requestAnimationFrame === 'function') ? window.requestAnimationFrame(vizDraw) : 0;
+    const cv = viz.canvas, c = viz.c2d;
+    if (!cv || !c || !viz.analyser || !viz.freq) return;
+    const w = cv.width || 320, h = cv.height || 104;
+    if (typeof c.clearRect === 'function') c.clearRect(0, 0, w, h);
+    viz.analyser.getByteFrequencyData(viz.freq);
+    const th = THEMES[state.theme] || THEMES[0];
+    let grad = null;
+    if (typeof c.createLinearGradient === 'function') {
+      grad = c.createLinearGradient(0, h, 0, 0);
+      grad.addColorStop(0, th.blue); grad.addColorStop(1, th.pink);
+    }
+    const bars = 32, gap = 3, bw = (w - gap * (bars - 1)) / bars;
+    const span = Math.max(1, Math.floor(viz.freq.length * 0.7));
+    for (let i = 0; i < bars; i++) {
+      const v = (viz.freq[Math.floor(i * span / bars)] || 0) / 255;
+      const bh = Math.max(3, v * (h - 10)), x = i * (bw + gap), y = h - bh;
+      c.fillStyle = grad || th.blue;
+      if (typeof c.beginPath === 'function' && typeof c.roundRect === 'function') {
+        c.beginPath(); c.roundRect(x, y, bw, bh, Math.min(3, bw / 2)); c.fill();
+      } else if (typeof c.fillRect === 'function') c.fillRect(x, y, bw, bh);
+    }
+  }
+
+  function vizStopRaf() {
+    if (viz.raf && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(viz.raf);
+    viz.raf = 0;
+  }
+  function vizStart(realAudio) {
+    const box = $('lyric'); if (!box) return 'off';
+    const cv = $('vizCanvas');
+    let live = false;
+    if (realAudio && cv && typeof cv.getContext === 'function' && typeof window.requestAnimationFrame === 'function') {
+      try {
+        viz.canvas = cv; viz.c2d = cv.getContext('2d');
+        if (viz.c2d && vizInitAudio()) live = true;
+      } catch (e) { live = false; }
+    }
+    if (live) {
+      viz.mode = 'live';
+      box.classList.add('live'); box.classList.remove('playing');
+      if (viz.ctx && viz.ctx.state === 'suspended' && typeof viz.ctx.resume === 'function') { const p = viz.ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+      if (!viz.raf) vizDraw();
+    } else {
+      viz.mode = 'css'; vizStopRaf();
+      box.classList.remove('live'); box.classList.add('playing');
+    }
+    return viz.mode;
+  }
+  function vizStop() {
+    vizStopRaf();
+    const box = $('lyric'); if (box) box.classList.remove('playing');
+  }
+  function vizUpdate() {
+    const t = all()[state.idx], box = $('lyric');
+    if (box) box.classList.toggle('has-track', !!t);
+    if (!state.playing || !t) { vizStop(); return; }
+    vizStart(!!t.url);
+  }
 
   function applyTheme() {
     const t = THEMES[state.theme], s = document.documentElement.style;
@@ -182,8 +261,8 @@
     $('dock').classList.toggle('playing', state.playing);
     $('play').innerHTML = state.playing ? pauseIcon() : playIcon();
     $('miniPlay').innerHTML = state.playing ? playIcon(13) : playIcon(13);
-    const lyric = t && t.url ? DEMO_LYRICS : DEMO_LYRICS;
-    $('lyric').innerHTML = lyric.map((l, i) => `<div class="${state.playing && i === Math.floor(state.pos / 12) % lyric.length ? 'hl' : ''}">${l}</div>`).join('');
+    const lyricBox = $('lyric');
+    if (lyricBox) lyricBox.classList.toggle('has-track', !!t);
     const dur = t && t.dur ? t.dur : 0;
     $('curTime').textContent = fmt(state.pos); $('durTime').textContent = dur ? fmt(dur) : '--:--';
     const pct = dur ? state.pos / dur * 100 : 0;
@@ -222,9 +301,10 @@
     else startSim();
     state.playing = true;
     if (t) { t.plays = (t.plays || 0) + 1; if (t.url) Store.putTrack(t).catch(() => {}); }
+    vizUpdate();
     renderPlayer();
   }
-  function pause() { audio.pause(); stopSim(); state.playing = false; renderPlayer(); }
+  function pause() { audio.pause(); stopSim(); state.playing = false; vizStop(); renderPlayer(); }
   function toggle() { state.playing ? pause() : play(); }
   function next() {
     const n = all().length; if (!n) return;
@@ -395,6 +475,7 @@
   window.__app = {
     state, THEMES, FONTS, all, tracks, render, play, pause, toggle, next, prev,
     importFiles, toggleFav, applyTheme, applyFont, openPlayer, closePlayer, doInstall,
-    loadLibrary, grad, deleteTrack, createAlbum, deleteAlbum, dedupAlbums, cycleMode
+    loadLibrary, grad, deleteTrack, createAlbum, deleteAlbum, dedupAlbums, cycleMode,
+    viz, vizStart, vizStop, vizUpdate, vizInitAudio
   };
 })();
