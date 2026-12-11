@@ -229,7 +229,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v8'/.test(sw), '缓存未升级到 v8');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v9'/.test(sw), '缓存未升级到 v9');
 });
 
 // ===== 本次新增功能 =====
@@ -543,6 +543,46 @@ test('旧偏好里的配色序号越界时不崩溃，回落到有效配色', ()
   assert.equal(api.state.playMode, 'shuffle');
   assert.doesNotThrow(() => api.applyTheme());
   assert.doesNotThrow(() => api.render());
+});
+
+test('画面层次：背景中景层 + 多层阴影 + 区块顶部高光', () => {
+  const css = pread('styles.css').replace(/\n/g, ' ');
+  assert.ok(css.includes('.bg::before'), '缺少背景中景极光层');
+  assert.ok(css.includes('@keyframes driftA') && css.includes('@keyframes driftB'), '光斑缺少缓漂动画');
+  assert.ok(/--sh-lg:0 30px 80px/.test(css), '大阴影未加深到多层');
+  assert.ok(css.includes('.section::before'), '区块缺少顶部高光线');
+  assert.ok(/\.stat\{[^}]*box-shadow/.test(css), '统计卡缺少立体阴影');
+  assert.ok(css.includes('inset 3px 0 0 var(--blue-d)'), '当前曲目缺少左侧高亮条');
+  assert.ok(/\.card:hover \.art\{transform:scale/.test(css), '专辑封面缺少悬浮放大');
+  assert.ok(css.includes('.dock::before'), '播放面板缺少顶部光泽层');
+});
+
+test('播放面板个性：六种母题差异化 + 个性色进度/律动/播放键 + 头部个性名', () => {
+  const css = pread('styles.css').replace(/\n/g, ' ');
+  const motifs = {
+    ink: '.dock-cover', flame: '.dock-glow', star: '.dock-stage::after',
+    beat: '.dock-halo', bloom: '.dock-cover', mono: '.dock-glow'
+  };
+  for (const [m, sel] of Object.entries(motifs)) {
+    assert.ok(css.includes('html[data-persona="' + m + '"] ' + sel), '个性 ' + m + ' 缺少播放面板样式（' + sel + '）');
+  }
+  assert.ok(css.includes('--bar-a:var(--blue)') && css.includes('--bar-b:var(--pink)'), '缺少进度条个性色变量');
+  assert.ok(/input\[type=range\]\{[^}]*var\(--bar-a\)/.test(css), '进度条未接入个性色');
+  assert.ok(/\.viz-bars i\{[^}]*var\(--bar-a\)/.test(css), '律动条未接入个性色');
+  assert.ok(/\.ctrl\.play\{[^}]*var\(--play-bg\)/.test(css), '播放键未接入个性色');
+  assert.ok(css.includes('@keyframes flameBreath'), '焰心缺少播放键呼吸动效');
+  assert.ok(css.includes('@keyframes orbitSpin'), '星野缺少轨道旋转');
+  assert.ok(css.includes('@keyframes haloPulse'), '律动个性缺少光环脉冲');
+  assert.ok(pread('index.html').includes('id="dockLabel"'), '播放面板头部缺少个性名标签');
+  // JS：切换个性后，播放面板头部文案跟随；封面叠一层个性色调
+  const { api, store } = boot();
+  const fi = api.PERSONAS.findIndex(p => p.motif === 'flame');
+  api.state.persona = fi;
+  api.applyPersona();
+  assert.ok(store.dockLabel.textContent.includes(api.PERSONAS[fi].name), '个性名未写入播放面板头部');
+  api.render();
+  assert.ok(String(store.dockCover.style.background).includes('#FF9A5C59'), '封面未叠加个性色调');
+  assert.ok(String(store.dockCover.style.background).includes('linear-gradient(135deg,'), '封面丢失专辑渐变');
 });
 
 test('专辑详情：可打开、播放全部、切歌限制在专辑内、可返回', async () => {

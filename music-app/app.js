@@ -50,12 +50,12 @@
     { name: 'Midnight Echo', c1: '#7C93C9', c2: '#A68FC4' }, { name: 'Golden Hour', c1: '#E8B48A', c2: '#D99AA8' }
   ];
   const PERSONAS = [
-    { name: '墨客', glyph: '李', motif: 'ink' },
-    { name: '焰心', glyph: '火', motif: 'flame' },
-    { name: '星野', glyph: '旺', motif: 'star' },
-    { name: '律动', glyph: '♪', motif: 'beat' },
-    { name: '花间', glyph: '花', motif: 'bloom' },
-    { name: '极简', glyph: '李', motif: 'mono' }
+    { name: '墨客', glyph: '李', motif: 'ink', t1: '#6E7683', t2: '#A39781' },
+    { name: '焰心', glyph: '火', motif: 'flame', t1: '#FF9A5C', t2: '#E0557B' },
+    { name: '星野', glyph: '旺', motif: 'star', t1: '#6F7BD6', t2: '#8A5FB8' },
+    { name: '律动', glyph: '♪', motif: 'beat', t1: '#8FB8DE', t2: '#E0B5C0' },
+    { name: '花间', glyph: '花', motif: 'bloom', t1: '#7FC7A6', t2: '#E0A6C4' },
+    { name: '极简', glyph: '李', motif: 'mono', t1: '#5A6070', t2: '#8A90A0' }
   ];
 
   // ===== 个性图标库：每种个性一套 SVG（封面徽标 / 播放 / 暂停 / 上一首 / 下一首）=====
@@ -391,6 +391,7 @@
     const p = PERSONAS[state.persona] || PERSONAS[0];
     rootData('persona', p.motif);
     try { const l = document.querySelector('.logo'); if (l) l.textContent = p.glyph; } catch (e) {}
+    const dl = $('dockLabel'); if (dl) dl.textContent = '正在播放 · ' + p.name;
     const pb = $('personaBtn'); if (pb) { if (typeof pb.setAttribute === 'function') pb.setAttribute('title', '切换个性 · ' + p.name); else pb.title = '切换个性 · ' + p.name; }
     paintIcons(true);
     render();
@@ -544,7 +545,12 @@
     const title = t ? t.title : '还没有曲目', artist = t ? (t.artist + ' · ' + (t.album || '本地音乐')) : '导入本地音乐开始播放';
     $('dockTitle').textContent = title; $('dockArtist').textContent = artist;
     $('miniTitle').textContent = title; $('miniArtist').textContent = artist;
-    if (t) { const g = coverFor(t); $('dockCover').style.background = g; $('miniCover').style.background = g; }
+    if (t) {
+      // 封面 = 个性色调的半透明叠层 + 专辑本身的渐变：换个性即换气质
+      const per = PERSONAS[state.persona] || PERSONAS[0];
+      const g = 'linear-gradient(135deg,' + per.t1 + '59,' + per.t2 + '59),' + coverFor(t);
+      $('dockCover').style.background = g; $('miniCover').style.background = g;
+    }
     $('dock').classList.toggle('playing', state.playing);
     $('play').innerHTML = state.playing ? pauseIcon() : playIcon();
     $('miniPlay').innerHTML = state.playing ? playIcon(13) : playIcon(13);
