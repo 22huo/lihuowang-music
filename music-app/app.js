@@ -117,7 +117,7 @@
   }
   const state = {
     view: 'library', filter: 'all', grid: false, q: '', sort: 'recent',
-    idx: 0, playing: false, playMode: 'loop', vol: 70, pos: 0,
+    idx: 0, playing: false, playMode: 'loop', vol: 70, pos: 0, dragging: false,
     theme: 0, font: 0, colorMode: 'theme', persona: 0,
     albumOpen: null, scope: null,
     local: [], demo: demoTracks(), playlists: [], albums: []
@@ -557,9 +557,13 @@
     const lyricBox = $('lyric');
     if (lyricBox) lyricBox.classList.toggle('has-track', !!t);
     const dur = t && t.dur ? t.dur : 0;
-    $('curTime').textContent = fmt(state.pos); $('durTime').textContent = dur ? fmt(dur) : '--:--';
-    const pct = dur ? state.pos / dur * 100 : 0;
-    $('progress').value = pct; $('progress').style.setProperty('--pct', pct + '%');
+    $('durTime').textContent = dur ? fmt(dur) : '--:--';
+    // 用户正在拖动进度条时，不要用播放位置覆盖滑块，否则会被 timeupdate 每秒弹回去
+    if (!state.dragging) {
+      $('curTime').textContent = fmt(state.pos);
+      const pct = dur ? state.pos / dur * 100 : 0;
+      $('progress').value = pct; $('progress').style.setProperty('--pct', pct + '%');
+    }
     const volEl = $('volume'); if (volEl) { volEl.value = state.vol; volEl.style.setProperty('--pct', state.vol + '%'); }
     audio.volume = state.vol / 100;
     if ($('modeLabel')) {
@@ -589,10 +593,12 @@
     document.querySelectorAll('[data-nav]').forEach(el => el.classList.toggle('active', el.dataset.nav === state.view));
   }
 
-  function startSim() { stopSim(); simTimer = setInterval(() => { const t = all()[state.idx]; state.pos += 1; if (t && t.dur && state.pos >= t.dur) { next(); return; } renderPlayer(); }, 1000); }
+  function startSim() { stopSim(); simTimer = setInterval(() => { if (state.dragging) return; const t = all()[state.idx]; state.pos += 1; if (t && t.dur && state.pos >= t.dur) { next(); return; } renderPlayer(); }, 1000); }
   function stopSim() { if (simTimer) { clearInterval(simTimer); simTimer = null; } }
   function play(i) {
+    if (typeof i === 'number' && i !== state.idx) state.pos = 0;
     if (typeof i === 'number') state.idx = i;
+    state.dragging = false;
     const t = all()[state.idx];
     if (t && t.url) { audio.src = t.url; audio.play().catch(() => {}); stopSim(); }
     else startSim();
@@ -813,9 +819,39 @@
   $('repeat').onclick = () => { state.playMode = state.playMode === 'single' ? 'loop' : 'single'; renderPlayer(); savePrefs(); toast('播放方式：' + C.PLAY_MODE_LABELS[state.playMode]); };
   $('search').oninput = e => { state.q = e.target.value; renderContent(); };
   $('volume').oninput = e => { state.vol = +e.target.value; renderPlayer(); };
-  $('progress').oninput = e => { const pct = +e.target.value, t = all()[state.idx]; state.pos = pct / 100 * (t && t.dur ? t.dur : 0); if (t && t.url) audio.currentTime = state.pos; $('curTime').textContent = fmt(state.pos); e.target.style.setProperty('--pct', pct + '%'); };
+  // 进度条：拖动中只跟手更新 UI，松手（或键盘/点击）时才真正 seek，
+  // 避免拖动过程被 timeupdate 回写、以及频繁 seek 造成卡顿。
+  const prog = $('progress');
+  function seekPreview(pct) {
+    const t = all()[state.idx];
+    const dur = t && t.dur ? t.dur : 0;
+    state.pos = dur ? pct / 100 * dur : 0;
+    $('curTime').textContent = fmt(state.pos);
+    prog.style.setProperty('--pct', pct + '%');
+  }
+  function seekCommit() {
+    if (!state.dragging) return;
+    state.dragging = false;
+    const t = all()[state.idx];
+    const dur = t && t.dur ? t.dur : 0;
+    state.pos = dur ? (+prog.value) / 100 * dur : 0;
+    if (t && t.url) { try { audio.currentTime = state.pos; } catch (err) {} }
+    if (state.playing && !(t && t.url)) { stopSim(); startSim(); }
+    vizUpdate();
+    renderPlayer();
+  }
+  prog.addEventListener('pointerdown', () => { state.dragging = true; });
+  prog.addEventListener('keydown', () => { state.dragging = true; });
+  prog.addEventListener('input', e => {
+    state.dragging = true;
+    seekPreview(+e.target.value);
+  });
+  prog.addEventListener('change', seekCommit);
+  prog.addEventListener('pointerup', seekCommit);
+  prog.addEventListener('pointercancel', seekCommit);
+  prog.addEventListener('blur', seekCommit);
   $('file').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
-  audio.addEventListener('timeupdate', () => { const t = all()[state.idx]; if (t && t.url && state.playing) { state.pos = audio.currentTime; renderPlayer(); } });
+  audio.addEventListener('timeupdate', () => { if (state.dragging) return; const t = all()[state.idx]; if (t && t.url && state.playing) { state.pos = audio.currentTime; renderPlayer(); } });
   audio.addEventListener('ended', () => {
     if (state.playMode === 'single') { state.pos = 0; play(state.idx); return; }
     next();
@@ -875,6 +911,6 @@
     importFiles, toggleFav, applyTheme, applyFont, applyPersona, openPlayer, closePlayer, doInstall,
     loadLibrary, grad, deleteTrack, createAlbum, deleteAlbum, renameAlbum, dedupAlbums, cycleMode,
     viz, vizStart, vizStop, vizUpdate, vizInitAudio, vizDraw, setColorMode, colorPair, mood,
-    svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder
+    svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder, audio
   };
 })();

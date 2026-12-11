@@ -24,8 +24,10 @@ function makeEl() {
       toggle(c, f) { f === undefined ? (this.s.has(c) ? this.s.delete(c) : this.s.add(c)) : (f ? this.s.add(c) : this.s.delete(c)); },
       contains(c) { return this.s.has(c); }
     },
-    dataset: {}, onclick: null, oninput: null, onchange: null,
-    addEventListener() {}, click() {}, closest: () => null,
+    dataset: {}, onclick: null, oninput: null, onchange: null, _on: {},
+    addEventListener(t, fn) { (this._on[t] = this._on[t] || []).push(fn); return this; },
+    fire(t, ev) { (this._on[t] || []).forEach(fn => fn(ev || {})); return this; },
+    click() {}, closest: () => null,
     play() { return Promise.resolve(); }, pause() {}, preload: ''
   };
 }
@@ -47,7 +49,7 @@ function boot(opts) {
     getMeta: k => Promise.resolve(db.meta[k]),
     setMeta: (k, v) => { db.meta[k] = v; return Promise.resolve(1); }
   };
-  class MockAudio { constructor() { this.volume = 1; this.currentTime = 0; this.duration = 0; } play() { return Promise.resolve(); } pause() {} addEventListener() {} }
+  class MockAudio { constructor() { this.volume = 1; this.currentTime = 0; this.duration = 0; this._on = {}; } play() { return Promise.resolve(); } pause() {} addEventListener(t, fn) { (this._on[t] = this._on[t] || []).push(fn); } fire(t) { (this._on[t] || []).forEach(fn => fn({})); } }
   const ctx = {
     document: {
       documentElement: { style: rootStyle },
@@ -229,7 +231,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v9'/.test(sw), '缓存未升级到 v9');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v10'/.test(sw), '缓存未升级到 v10');
 });
 
 // ===== 本次新增功能 =====
@@ -626,4 +628,78 @@ test('专辑卡片可点击（data-album 绑定与打开提示）', () => {
   const js = pread('app.js');
   assert.ok(js.includes("closest('[data-album]')"), '未绑定专辑点击');
   assert.ok(js.includes('openAlbum'), '缺少打开专辑逻辑');
+});
+
+test('进度条可拖动：拖动中不被 timeupdate 弹回，松手才 seek', () => {
+  const { api, store } = boot();
+  api.state.local.push({ id: 'drag-1', title: '拖动测试', artist: 'A', album: 'B', dur: 200, url: 'blob:mock' });
+  api.state.idx = api.all().findIndex(t => t.id === 'drag-1');
+  api.state.pos = 20; api.state.playing = true;
+  const prog = store.progress;
+  assert.equal(api.state.dragging, false, '初始不应处于拖动态');
+
+  // 按下并拖到 50%
+  prog.value = '20';
+  prog.fire('pointerdown');
+  assert.equal(api.state.dragging, true, '按下后未进入拖动态');
+  prog.value = '50';
+  prog.fire('input', { target: prog });
+  assert.equal(Math.round(api.state.pos), 100, '拖动未把目标位置写入 state');
+  assert.equal(store.curTime.textContent, '01:40', '拖动时未更新当前时间');
+  assert.equal(prog.style.props['--pct'], '50%', '拖动时未更新进度填充');
+
+  // 播放位置回写（timeupdate）不能覆盖拖动中的滑块
+  api.audio.currentTime = 20;
+  api.audio.fire('timeupdate');
+  assert.equal(Math.round(api.state.pos), 100, 'timeupdate 覆盖了拖动位置');
+  assert.equal(+prog.value, 50, 'timeupdate 把滑块弹回了');
+  assert.equal(store.curTime.textContent, '01:40', 'timeupdate 覆盖了拖动时的时间显示');
+
+  // 松手才真正 seek 并解冻
+  prog.fire('change');
+  assert.equal(api.state.dragging, false, '松手后未退出拖动态');
+  assert.equal(api.audio.currentTime, 100, '松手未 seek 到目标位置');
+});
+
+test('进度条指针取消/失焦也能结束拖动，避免卡在拖动态', () => {
+  const { api, store } = boot();
+  api.state.local.push({ id: 'drag-2', title: '取消测试', artist: 'A', album: 'B', dur: 100, url: 'blob:mock' });
+  api.state.idx = api.all().findIndex(t => t.id === 'drag-2');
+  const prog = store.progress;
+  prog.fire('pointerdown');
+  prog.value = '30';
+  prog.fire('input', { target: prog });
+  prog.fire('pointercancel');
+  assert.equal(api.state.dragging, false, 'pointercancel 未结束拖动');
+  assert.equal(api.audio.currentTime, 30, 'pointercancel 未提交 seek');
+
+  prog.fire('pointerdown');
+  prog.value = '70';
+  prog.fire('input', { target: prog });
+  prog.fire('blur');
+  assert.equal(api.state.dragging, false, '失焦未结束拖动');
+  assert.equal(api.audio.currentTime, 70, '失焦未提交 seek');
+});
+
+test('切到另一首歌时进度归零，不会沿用上一首位置', () => {
+  const { api } = boot();
+  const a = { id: 'sw-a', title: 'A', artist: 'x', album: 'B', dur: 120, url: 'blob:a' };
+  const b = { id: 'sw-b', title: 'B', artist: 'x', album: 'B', dur: 90, url: 'blob:b' };
+  api.state.local.push(a, b);
+  api.state.idx = api.all().findIndex(t => t.id === 'sw-a');
+  api.state.pos = 80;
+  api.play(api.all().findIndex(t => t.id === 'sw-b'));
+  assert.equal(api.state.pos, 0, '切歌后进度未归零');
+});
+
+test('进度条热区与滑块尺寸已放大（触屏好抓）', () => {
+  const css = pread('styles.css');
+  assert.ok(/input\[type=range\]\{[^}]*height:18px/.test(css), '滑块可点击高度未放大');
+  assert.ok(/input\[type=range\]\{[^}]*background-size:100% 5px/.test(css), '视觉轨道高度应保持 5px');
+  assert.ok(/::-webkit-slider-thumb\{[^}]*width:15px;height:15px/.test(css), '滑块拖把未放大');
+  assert.ok(css.includes('touch-action:none'), '缺少 touch-action，触屏拖动会被页面滚动抢走');
+  const js = pread('app.js');
+  assert.ok(js.includes("prog.addEventListener('input'"), '缺少 input 拖动监听');
+  assert.ok(js.includes("prog.addEventListener('change'"), '缺少 change 收尾监听');
+  assert.ok(js.includes("prog.addEventListener('pointerup'"), '缺少 pointerup 收尾监听');
 });
