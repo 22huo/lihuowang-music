@@ -1,6 +1,6 @@
 {
   "name": "yiqu-duanchang-music",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "李火旺 · 本地音乐 - 完全离线的跨端本地音乐播放器（可安装 PWA + Tauri 桌面壳 + Capacitor 手机壳）",
   "scripts": {
     "start": "node server/index.js",
