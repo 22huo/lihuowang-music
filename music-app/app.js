@@ -797,26 +797,45 @@
   }
 
   // 事件绑定
-  $('play').onclick = toggle; $('miniPlay').onclick = e => { e.stopPropagation(); toggle(); };
-  $('next').onclick = next; $('miniNext').onclick = e => { e.stopPropagation(); next(); };
-  $('prev').onclick = prev; $('dockClose').onclick = closePlayer;
+  // 统一按钮绑定：点击 + 键盘（Enter/Space）都能触发，并补齐可点语义，
+  // 避免图标内 SVG 吃掉点击、或某些浏览器对纯 div 的点击判定不一致。
+  function bindTap(el, fn) {
+    if (!el) return;
+    el.onclick = e => { if (e && e.preventDefault) e.preventDefault(); fn(e); };
+    el.addEventListener('keydown', e => {
+      if (e && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) {
+        if (e.preventDefault) e.preventDefault();
+        fn(e);
+      }
+    });
+    try {
+      if (!el.getAttribute('role')) el.setAttribute('role', 'button');
+      if (!el.getAttribute('tabindex')) el.setAttribute('tabindex', '0');
+    } catch (err) {}
+  }
+  bindTap($('play'), toggle);
+  bindTap($('miniPlay'), e => { if (e && e.stopPropagation) e.stopPropagation(); toggle(); });
+  bindTap($('next'), next);
+  bindTap($('miniNext'), e => { if (e && e.stopPropagation) e.stopPropagation(); next(); });
+  bindTap($('prev'), prev);
+  bindTap($('dockClose'), closePlayer);
   $('mini').onclick = openPlayer;
-  $('themeBtn').onclick = () => {
+  bindTap($('themeBtn'), () => {
     if (state.colorMode === 'emotion') { setColorMode('theme'); savePrefs(); toast('已切回主题配色'); return; }
     state.theme = (state.theme + 1) % THEMES.length; applyTheme(); savePrefs(); toast('配色：' + THEMES[state.theme].name);
-  };
-  $('moodBtn').onclick = () => {
+  });
+  bindTap($('moodBtn'), () => {
     const on = state.colorMode !== 'emotion';
     setColorMode(on ? 'emotion' : 'theme'); savePrefs();
     toast(on ? '情绪配色：随音乐渐变' : '已切回主题配色');
-  };
-  $('fontBtn').onclick = () => { state.font = (state.font + 1) % FONTS.length; applyFont(); savePrefs(); toast('字体：' + FONTS[state.font].name); };
-  $('personaBtn').onclick = () => {
+  });
+  bindTap($('fontBtn'), () => { state.font = (state.font + 1) % FONTS.length; applyFont(); savePrefs(); toast('字体：' + FONTS[state.font].name); });
+  bindTap($('personaBtn'), () => {
     state.persona = (state.persona + 1) % PERSONAS.length; applyPersona(); savePrefs();
     toast('个性：' + PERSONAS[state.persona].name);
-  };
-  $('shuffle').onclick = cycleMode;
-  $('repeat').onclick = () => { state.playMode = state.playMode === 'single' ? 'loop' : 'single'; renderPlayer(); savePrefs(); toast('播放方式：' + C.PLAY_MODE_LABELS[state.playMode]); };
+  });
+  bindTap($('shuffle'), cycleMode);
+  bindTap($('repeat'), () => { state.playMode = state.playMode === 'single' ? 'loop' : 'single'; renderPlayer(); savePrefs(); toast('播放方式：' + C.PLAY_MODE_LABELS[state.playMode]); });
   $('search').oninput = e => { state.q = e.target.value; renderContent(); };
   $('volume').oninput = e => { state.vol = +e.target.value; renderPlayer(); };
   // 进度条：拖动中实时跟随（节流写入 audio.currentTime，拖到哪就听到哪），
@@ -922,8 +941,8 @@
     if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(() => { deferredPrompt = null; }); }
     else toast('请用浏览器菜单中的「安装应用 / 添加到主屏幕」');
   }
-  $('installMini').onclick = doInstall;
-  $('installTop').onclick = doInstall;
+  bindTap($('installMini'), doInstall);
+  bindTap($('installTop'), doInstall);
   window.addEventListener('resize', () => { const cv = $('vizCanvas'); if (cv && viz.mode === 'live') vizSizeCanvas(cv); });
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 

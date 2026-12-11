@@ -24,9 +24,15 @@ function makeEl() {
       toggle(c, f) { f === undefined ? (this.s.has(c) ? this.s.delete(c) : this.s.add(c)) : (f ? this.s.add(c) : this.s.delete(c)); },
       contains(c) { return this.s.has(c); }
     },
-    dataset: {}, onclick: null, oninput: null, onchange: null, _on: {},
+    dataset: {}, onclick: null, oninput: null, onchange: null, _on: {}, attrs: {},
     addEventListener(t, fn) { (this._on[t] = this._on[t] || []).push(fn); return this; },
-    fire(t, ev) { (this._on[t] || []).forEach(fn => fn(ev || {})); return this; },
+    setAttribute(k, v) { this.attrs[k] = String(v); return this; },
+    getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+    fire(t, ev) {
+      if (t === 'click' && typeof this.onclick === 'function') this.onclick(ev || {});
+      (this._on[t] || []).forEach(fn => fn(ev || {}));
+      return this;
+    },
     click() {}, closest: () => null,
     play() { return Promise.resolve(); }, pause() {}, preload: ''
   };
@@ -231,7 +237,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v11'/.test(sw), '缓存未升级到 v11');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v12'/.test(sw), '缓存未升级到 v12');
 });
 
 // ===== 本次新增功能 =====
@@ -739,4 +745,64 @@ test('元数据未就绪时拖动不报错，加载完成后补 seek', () => {
   api.audio.readyState = 4;
   api.audio.fire('loadedmetadata');
   assert.equal(api.audio.currentTime, 40, '加载完成后未补 seek');
+});
+
+test('播放/暂停、上一首、下一首等按钮均可点击且支持键盘', () => {
+  const { api, store } = boot();
+  const ids = ['play', 'next', 'prev', 'miniPlay', 'miniNext', 'themeBtn', 'fontBtn', 'moodBtn', 'personaBtn', 'shuffle', 'repeat', 'dockClose'];
+  for (const id of ids) {
+    assert.ok(store[id], '缺少按钮 ' + id);
+    assert.equal(store[id].getAttribute('role'), 'button', id + ' 缺少 role=button');
+    assert.equal(store[id].getAttribute('tabindex'), '0', id + ' 无法用键盘聚焦');
+  }
+
+  // 播放 / 暂停
+  api.state.playing = false;
+  store.play.fire('click', { preventDefault() {} });
+  assert.equal(api.state.playing, true, '播放按钮未生效');
+  store.play.fire('click', { preventDefault() {} });
+  assert.equal(api.state.playing, false, '暂停按钮未生效');
+
+  // 下一首 / 上一首
+  api.state.idx = 0; api.state.playMode = 'loop'; api.state.pos = 0;
+  store.next.fire('click', { preventDefault() {} });
+  assert.notEqual(api.state.idx, 0, '下一首按钮未生效');
+  const afterNext = api.state.idx;
+  store.prev.fire('click', { preventDefault() {} });
+  assert.notEqual(api.state.idx, afterNext, '上一首按钮未生效');
+
+  // 迷你条按钮
+  api.state.playing = false;
+  store.miniPlay.fire('click', { preventDefault() {}, stopPropagation() {} });
+  assert.equal(api.state.playing, true, '迷你条播放按钮未生效');
+
+  // 键盘 Enter / Space 同样能触发
+  api.state.playing = false;
+  store.play.fire('keydown', { key: 'Enter', preventDefault() {} });
+  assert.equal(api.state.playing, true, 'Enter 未触发播放');
+  store.play.fire('keydown', { key: ' ', preventDefault() {} });
+  assert.equal(api.state.playing, false, '空格未触发暂停');
+});
+
+test('播放方式与配色按钮可用，循环切换不丢状态', () => {
+  const { api, store } = boot();
+  const modes = [];
+  for (let i = 0; i < 4; i++) { store.shuffle.fire('click', { preventDefault() {} }); modes.push(api.state.playMode); }
+  assert.equal(new Set(modes).size, 4, '播放方式未循环切换：' + modes.join(','));
+  const t0 = api.state.theme;
+  store.themeBtn.fire('click', { preventDefault() {} });
+  assert.notEqual(api.state.theme, t0, '配色按钮未切换');
+});
+
+test('按钮加固样式：图标不吃点击、触屏热区达标', () => {
+  const css = pread('styles.css');
+  assert.ok(css.includes('pointer-events:none'), '缺少图标不吃点击的规则');
+  assert.ok(css.includes('touch-action:manipulation'), '缺少触屏点击优化');
+  assert.ok(/\.ctrl svg[^{]*\{[^}]*pointer-events:none/.test(css), '按钮内 SVG 未禁用指针事件');
+  assert.ok(/@media\(max-width:860px\)\{[\s\S]*?\.ctrl\{width:42px/.test(css), '手机端翻页按钮热区未放大');
+  assert.ok(/\.mini \.mq\{min-width:42px/.test(css), '迷你条前进按钮热区未放大');
+  const js = pread('app.js');
+  assert.ok(js.includes('function bindTap'), '缺少统一按钮绑定');
+  assert.ok(/bindTap\(\$\('play'\)/.test(js), '播放按钮未走统一绑定');
+  assert.ok(js.includes("e.key === 'Enter'"), '缺少键盘触发');
 });

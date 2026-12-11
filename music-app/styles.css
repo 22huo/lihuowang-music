@@ -526,3 +526,23 @@ html[data-theme="ink"] .card .c-open{background:rgba(0,0,0,.42)}
   .dock-halo{display:none}
   .dock-reflect{margin:4px auto 2px}
 }
+
+/* =========================================================
+   按钮可用性加固：图标不吃点击 / 手机热区 / 按压反馈
+   ========================================================= */
+.ctrl,.ib,.mp,.mq,.tab,.mini,.nav-item,.dock-close,.seg button,.chip{
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none}
+.ctrl svg,.ib svg,.mp svg,.mq svg,.mini svg,.seg button svg,.del-btn svg{
+  pointer-events:none}
+.ctrl:active,.ib:active,.tab:active,.mp:active,.mq:active{transform:scale(.94)}
+.ctrl.play:active{transform:scale(.96)}
+.dock-close{padding:6px 10px;border-radius:10px}
+.dock-close:active{background:var(--glass-3)}
+@media(max-width:860px){
+  .ctrl{width:42px;height:42px}
+  .ctrl.play{width:62px;height:62px}
+  .mini .mp{width:40px;height:40px}
+  .mini .mq{min-width:42px;height:42px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:12px;flex:none}
+  .dock-close{padding:9px 14px}
+}
