@@ -408,63 +408,6 @@ html[data-theme="ink"] .ib.theme{background:linear-gradient(135deg,#8B8377,#5A62
 html[data-theme="ink"] .ib.font{background:linear-gradient(135deg,#5A6270,#3F4652)}
 
 /* =========================================================
-   特色配色二：星空璀璨（深色玻璃 + 星尘 + 霓虹紫蓝）
-   ========================================================= */
-html[data-theme="star"]{
-  --ink:#EAEEFB;--ink-2:#CDD6EC;--muted:#9EA9C8;
-  --glass:rgba(255,255,255,.09);--glass-2:rgba(255,255,255,.13);--glass-3:rgba(255,255,255,.055);--glass-hi:rgba(255,255,255,.20);
-  --line:rgba(255,255,255,.17);--line-2:rgba(255,255,255,.11);
-  --sh:0 16px 44px rgba(3,6,22,.55),0 4px 12px rgba(3,6,22,.42);
-  --sh-lg:0 28px 72px rgba(3,6,22,.7),0 8px 20px rgba(3,6,22,.5);
-  --sh-in:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.08);
-}
-html[data-theme="star"] body{background:
-  radial-gradient(ellipse 60% 50% at 10% 0%,rgba(124,155,245,.32),transparent 68%),
-  radial-gradient(ellipse 52% 48% at 93% 6%,rgba(192,139,240,.3),transparent 70%),
-  radial-gradient(ellipse 66% 60% at 82% 100%,rgba(88,116,230,.3),transparent 72%),
-  radial-gradient(ellipse 50% 50% at 6% 96%,rgba(160,110,220,.24),transparent 72%),
-  linear-gradient(150deg,#121836,#1c1546 55%,#0b0f22)}
-html[data-theme="star"] .bg .orb{opacity:.45;filter:blur(76px)}
-html[data-theme="star"] .bg .grain{opacity:.14;background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.9) 1px,transparent 0);background-size:26px 26px}
-html[data-theme="star"] .bg::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background-image:
-    radial-gradient(1.6px 1.6px at 12% 18%,rgba(255,255,255,.95),transparent 100%),
-    radial-gradient(1.4px 1.4px at 27% 63%,rgba(255,255,255,.8),transparent 100%),
-    radial-gradient(1.9px 1.9px at 44% 11%,rgba(255,255,255,.92),transparent 100%),
-    radial-gradient(1.3px 1.3px at 61% 37%,rgba(255,255,255,.72),transparent 100%),
-    radial-gradient(1.8px 1.8px at 78% 73%,rgba(255,255,255,.9),transparent 100%),
-    radial-gradient(1.4px 1.4px at 89% 25%,rgba(255,255,255,.8),transparent 100%),
-    radial-gradient(1.5px 1.5px at 34% 88%,rgba(255,255,255,.72),transparent 100%),
-    radial-gradient(1.2px 1.2px at 6% 72%,rgba(255,255,255,.6),transparent 100%),
-    radial-gradient(2px 2px at 52% 79%,rgba(255,255,255,.85),transparent 100%),
-    radial-gradient(1.3px 1.3px at 95% 54%,rgba(255,255,255,.7),transparent 100%),
-    radial-gradient(1.5px 1.5px at 70% 47%,rgba(214,226,255,.85),transparent 100%),
-    radial-gradient(1.2px 1.2px at 19% 42%,rgba(226,214,255,.8),transparent 100%);
-  animation:starTwinkle 7.5s ease-in-out infinite}
-@keyframes starTwinkle{0%,100%{opacity:.5;transform:translateY(0)}50%{opacity:1;transform:translateY(-5px)}}
-html[data-theme="star"] .glass{background:
-  linear-gradient(140deg,rgba(255,255,255,.17),rgba(255,255,255,.03) 42%,rgba(255,255,255,.07));
-  border-color:rgba(255,255,255,.16)}
-html[data-theme="star"] .seg button.active{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3)}
-html[data-theme="star"] select option{background:#1a2044;color:#EAEEFB}
-html[data-theme="star"] .search{background:rgba(255,255,255,.1)}
-html[data-theme="star"] .drop-hint{background:rgba(16,20,44,.72);color:#DDE6FF}
-html[data-theme="star"] .tabbar,html[data-theme="star"] .mini{background:rgba(22,26,56,.72)}
-html[data-theme="star"] .dock{background:linear-gradient(160deg,rgba(17,23,53,.95),rgba(30,20,66,.96))}
-html[data-theme="star"] .crumb small{color:var(--muted)}
-/* 深色下封面别太亮，压一点更贴夜空 */
-html[data-theme="star"] .dock-cover,html[data-theme="star"] .cover,html[data-theme="star"] .card .art,
-html[data-theme="star"] .pl .pa,html[data-theme="star"] .ah-art,html[data-theme="star"] .stat .si{filter:brightness(.94) saturate(1.05)}
-/* 深色主题下描字改用亮色渐变，才有玻璃反光感 */
-html[data-theme="star"] .glass-text,html[data-theme="star"] .brand-name,html[data-theme="star"] .dock-title,
-html[data-theme="star"] .crumb,html[data-theme="star"] .stat .sv,html[data-theme="star"] .ah-name,
-html[data-theme="star"] .card .ct,html[data-theme="star"] .nav-item .lb{
-  background-image:linear-gradient(165deg,var(--blue-l) 0%,#fff 46%,var(--pink-l) 100%);
-  filter:drop-shadow(0 0 12px rgba(150,170,255,.42)) drop-shadow(0 1px 0 rgba(255,255,255,.35))}
-html[data-theme="star"] .tt{background-image:linear-gradient(100deg,#fff 0%,#fff 46%,var(--blue-l) 100%)}
-html[data-theme="star"] .cover::after,html[data-theme="star"] .card .art::after{background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.34),transparent 60%)}
-
-/* =========================================================
    专辑详情页
    ========================================================= */
 .album-hero{display:flex;gap:18px;padding:18px;margin-bottom:14px;border-radius:var(--r);position:relative;overflow:hidden;align-items:center}
@@ -489,7 +432,7 @@ html[data-theme="star"] .cover::after,html[data-theme="star"] .card .art::after{
 .card .c-open{position:absolute;right:12px;bottom:36px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   color:#fff;background:rgba(0,0,0,.3);backdrop-filter:blur(6px);opacity:0;transform:translateY(4px);transition:.2s;z-index:2}
 .album-card:hover .c-open{opacity:1;transform:none}
-html[data-theme="star"] .card .c-open,html[data-theme="ink"] .card .c-open{background:rgba(0,0,0,.42)}
+html[data-theme="ink"] .card .c-open{background:rgba(0,0,0,.42)}
 
 @media(max-width:860px){
   .album-hero{flex-direction:column;text-align:center;gap:12px;padding:16px 14px}

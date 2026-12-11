@@ -29,7 +29,7 @@ function makeEl() {
     play() { return Promise.resolve(); }, pause() {}, preload: ''
   };
 }
-function boot() {
+function boot(opts) {
   const html = pread('index.html');
   const store = {};
   const getEl = id => (store[id] = store[id] || makeEl());
@@ -55,7 +55,10 @@ function boot() {
     },
     window: { addEventListener() {} },
     navigator: { serviceWorker: { register: () => Promise.resolve() } },
-    localStorage: { getItem: () => null, setItem() {} },
+    localStorage: {
+      getItem: k => (opts && opts.prefs && k === 'lm-prefs') ? JSON.stringify(opts.prefs) : null,
+      setItem() {}
+    },
     URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
     Audio: MockAudio, Core: require('../music-app/core.js'), Store: StoreStub,
     console: { log() {}, warn() {}, error() {} },
@@ -226,7 +229,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v7'/.test(sw), '缓存未升级到 v7');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v8'/.test(sw), '缓存未升级到 v8');
 });
 
 // ===== 本次新增功能 =====
@@ -513,25 +516,33 @@ test('玻璃质感文字：描字渐变跟随配色变量并有降级', () => {
   assert.ok(pread('index.html').includes('class="lb"'), '侧栏文字未包裹渐变容器');
 });
 
-test('特色配色：黑白水墨与星空璀璨（深色玻璃）', () => {
+test('特色配色：保留黑白水墨，星空璀璨已下线', () => {
   const { api } = boot();
   const names = api.THEMES.map(t => t.name);
   assert.ok(names.includes('黑白水墨'), '缺少黑白水墨');
-  assert.ok(names.includes('星空璀璨'), '缺少星空璀璨');
-  const star = api.THEMES.find(t => t.name === '星空璀璨');
+  assert.ok(!names.includes('星空璀璨'), '星空璀璨应已从配色里移除');
+  assert.ok(!api.THEMES.some(t => t.key === 'star'), '不应再存在 key=star 的配色');
+  assert.ok(!api.THEMES.some(t => t.dark), '目前已无深色配色，全部为浅色玻璃');
   const ink = api.THEMES.find(t => t.name === '黑白水墨');
-  assert.equal(star.key, 'star', '星空主题标识错误');
-  assert.ok(star.dark, '星空应为深色主题');
   assert.equal(ink.key, 'ink', '水墨主题标识错误');
   assert.ok(!ink.dark, '水墨应为浅色纸面主题');
   const css = pread('styles.css');
-  assert.ok(css.includes('html[data-theme="star"]'), '缺少星空主题样式');
   assert.ok(css.includes('html[data-theme="ink"]'), '缺少水墨主题样式');
-  assert.ok(css.includes('@keyframes starTwinkle'), '缺少星尘动效');
-  assert.ok(css.includes('--ink:#EAEEFB'), '星空未覆盖文字色');
-  api.state.theme = api.THEMES.indexOf(star);
+  assert.ok(!css.includes('data-theme="star"'), '星空主题样式未清理干净');
+  assert.ok(!css.includes('starTwinkle'), '星尘动效未清理干净');
+  api.state.theme = api.THEMES.indexOf(ink);
   assert.doesNotThrow(() => api.applyTheme());
   assert.ok(pread('app.js').includes("rootData('theme'"), '未把主题标识写到根节点');
+});
+
+test('旧偏好里的配色序号越界时不崩溃，回落到有效配色', () => {
+  // 删掉星空后，之前存过 theme=11 的用户回来时不能白屏
+  const { api } = boot({ prefs: { theme: 11, font: 3, persona: 2, playMode: 'shuffle' } });
+  assert.ok(api.state.theme >= 0 && api.state.theme < api.THEMES.length, '配色序号未收敛到有效区间');
+  assert.equal(api.state.persona, 2);
+  assert.equal(api.state.playMode, 'shuffle');
+  assert.doesNotThrow(() => api.applyTheme());
+  assert.doesNotThrow(() => api.render());
 });
 
 test('专辑详情：可打开、播放全部、切歌限制在专辑内、可返回', async () => {

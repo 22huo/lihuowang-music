@@ -29,9 +29,8 @@
     { name: '深海靛蓝', blue: '#7C93C9', blueL: '#ADBDE0', blueD: '#5B74B2', blueSoft: 'rgba(124,147,201,.17)', pink: '#A68FC4', pinkL: '#CDBBDD', pinkD: '#8369A8', pinkSoft: 'rgba(166,143,196,.18)', c1: '#EDF0F8', c2: '#F2EEF8', c3: '#ECF0F7' },
     { name: '玫瑰豆沙', blue: '#C99AAE', blueL: '#E0BDC9', blueD: '#AC728A', blueSoft: 'rgba(201,154,174,.17)', pink: '#D4A0A0', pinkL: '#EBC9C9', pinkD: '#B87878', pinkSoft: 'rgba(212,160,160,.18)', c1: '#F8F0F2', c2: '#F8EFEF', c3: '#F6EFF2' },
     { name: '雾松墨绿', blue: '#8FB8A6', blueL: '#BCD4C8', blueD: '#6D9C87', blueSoft: 'rgba(143,184,166,.17)', pink: '#B7B79B', pinkL: '#D6D6BE', pinkD: '#93936F', pinkSoft: 'rgba(183,183,155,.18)', c1: '#EEF4F0', c2: '#F4F4EB', c3: '#EDF3EF' },
-    // 特色配色：水墨为纸白+墨色枯笔，星空为深色玻璃 + 星尘
-    { key: 'ink', name: '黑白水墨', blue: '#6E7683', blueL: '#AEB4BD', blueD: '#4C5460', blueSoft: 'rgba(88,96,110,.14)', pink: '#C3B9A6', pinkL: '#DCD5C7', pinkD: '#A39781', pinkSoft: 'rgba(195,185,166,.20)', c1: '#F6F5F1', c2: '#EFEEE8', c3: '#F4F3ED' },
-    { key: 'star', name: '星空璀璨', blue: '#7C9BF5', blueL: '#AFC2FB', blueD: '#5B7BE0', blueSoft: 'rgba(124,155,245,.26)', pink: '#C08BF0', pinkL: '#D9B8F7', pinkD: '#9C63D8', pinkSoft: 'rgba(192,139,240,.24)', c1: '#141a36', c2: '#1d1546', c3: '#0d1124', dark: true }
+    // 特色配色：水墨为纸白 + 墨色枯笔
+    { key: 'ink', name: '黑白水墨', blue: '#6E7683', blueL: '#AEB4BD', blueD: '#4C5460', blueSoft: 'rgba(88,96,110,.14)', pink: '#C3B9A6', pinkL: '#DCD5C7', pinkD: '#A39781', pinkSoft: 'rgba(195,185,166,.20)', c1: '#F6F5F1', c2: '#EFEEE8', c3: '#F4F3ED' }
   ];
   const FONTS = [
     { name: '现代黑体', v: '"PingFang SC","Microsoft YaHei",system-ui,sans-serif' },
@@ -299,7 +298,7 @@
     for (const k in map) s.setProperty(k, map[k]);
     s.setProperty('--blue-dd', deepen(t.blueD, '#2b3140', t.dark ? 0 : 0.42));
     s.setProperty('--pink-dd', deepen(t.pinkD, '#372b33', t.dark ? 0 : 0.42));
-    // 主题标识写入根节点，供 CSS 做特色配色（水墨纸纹 / 星空深色玻璃 / 个性图标形状）
+    // 主题标识写入根节点，供 CSS 做特色配色（水墨纸纹 / 个性图标形状）
     rootData('theme', t.key || ('theme' + state.theme));
     rootClass('dark-theme', !!t.dark);
     rootClass('emotion', state.colorMode === 'emotion');
