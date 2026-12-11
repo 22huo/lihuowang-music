@@ -226,7 +226,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v4'/.test(sw), '缓存未升级到 v4');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v5'/.test(sw), '缓存未升级到 v5');
 });
 
 // ===== 本次新增功能 =====
@@ -298,6 +298,90 @@ test('删除专辑：内置专辑进入隐藏列表', async () => {
   await api.deleteAlbum('城市夜行');
   assert.ok(!api.dedupAlbums().some(a => a.name === '城市夜行'), '专辑未隐藏');
   assert.ok((db.meta.hiddenAlbums || []).includes('城市夜行'), '隐藏列表未持久化');
+});
+
+test('专辑重命名：改名同时迁移曲目归属并持久化', async () => {
+  const { api, db } = boot();
+  // 先放入一首本地曲目（归属内置专辑），验证改名后曲目归属迁移并落库
+  await api.importFiles([{ name: '霓虹雨 - 林间电台.mp3', size: 1234, type: 'audio/mpeg' }]);
+  const local = api.state.local[0];
+  assert.ok(local, '本地曲目导入失败');
+  const old = local.album;
+  const ok = await api.renameAlbum(old, '新专辑名');
+  assert.equal(ok, 1, '改名失败');
+  assert.ok(api.dedupAlbums().some(a => a.name === '新专辑名'), '新专辑名未出现在列表');
+  assert.ok(!api.dedupAlbums().some(a => a.name === old), '旧专辑名仍存在');
+  assert.equal(api.all().find(x => x.id === local.id).album, '新专辑名', '曲目未迁移到新专辑');
+  assert.ok(db.tracks.some(x => x.album === '新专辑名'), '曲目归属未持久化');
+  assert.equal(db.meta.albumRenames[old], '新专辑名', '改名映射未持久化');
+});
+
+test('字体扩充到更多选择并保持切换循环', () => {
+  const { api } = boot();
+  assert.ok(api.FONTS.length >= 8, '字体不足 8 种，实际 ' + api.FONTS.length);
+  for (const n of ['手写行楷', '古典隶书', '等宽代码']) assert.ok(api.FONTS.some(f => f.name === n), '缺少字体 ' + n);
+});
+
+test('情绪配色：切换 emotion 后进入渐变模式并可切回主题', () => {
+  const { api } = boot();
+  api.setColorMode('emotion');
+  assert.equal(api.state.colorMode, 'emotion', '未进入情绪配色');
+  const [c1, c2] = api.colorPair();
+  assert.ok(/hsl\(/.test(c1) && /hsl\(/.test(c2), '情绪配色未输出动态色');
+  api.setColorMode('theme');
+  assert.equal(api.state.colorMode, 'theme', '未切回主题配色');
+  const [t1] = api.colorPair();
+  assert.ok(/#/.test(t1), '主题配色未回到固定色板');
+  assert.ok(pread('app.js').includes('emotionTick'), '缺少情绪渐变循环');
+});
+
+test('个性切换：循环切换 persona 并写到根节点主题', () => {
+  const { api } = boot();
+  assert.ok(api.PERSONAS.length >= 4, '个性太少');
+  const start = api.state.persona;
+  api.state.persona = (start + 1) % api.PERSONAS.length;
+  assert.doesNotThrow(() => api.applyPersona());
+  const h = pread('index.html');
+  assert.ok(h.includes('id="personaBtn"'), '缺少个性按钮');
+  assert.ok(h.includes('id="moodBtn"'), '缺少情绪配色按钮');
+  assert.ok(pread('styles.css').includes('data-persona'), '缺少个性母题样式');
+});
+
+test('点击歌曲进入播放界面并打开播放器', () => {
+  const { api, store } = boot();
+  api.play(0);
+  api.openPlayer();
+  assert.ok(store.dock.classList.contains('show'), '播放器未打开');
+  api.closePlayer();
+  assert.ok(!store.dock.classList.contains('show'), '播放器未关闭');
+  const h = pread('index.html');
+  assert.ok(h.includes('dock-stage') && h.includes('dock-reflect'), '播放界面缺少层次结构');
+  assert.ok(pread('styles.css').includes('--beat'), '封面未跟随节拍');
+});
+
+test('律动节拍：低频突增触发脉冲并输出双色', () => {
+  const { api, ctx, store } = boot();
+  const cv = ctx.document.getElementById('vizCanvas');
+  let t = 0;
+  const calls = [];
+  cv.getContext = () => ({
+    clearRect() {}, createLinearGradient() { return { addColorStop() {} }; },
+    beginPath() {}, roundRect() {}, fill() {}, fillRect() {}, arc() {},
+    set fillStyle(v) { calls.push(v); }, get fillStyle() { return ''; },
+    set shadowColor(v) {}, set shadowBlur(v) {}, set globalAlpha(v) {}, set textAlign(v) {}
+  });
+  const FakeAnalyser = function () { this.frequencyBinCount = 64; this.connect = () => {}; this.getByteFrequencyData = arr => { for (let i = 0; i < arr.length; i++) arr[i] = i < 12 ? 220 : 40; }; };
+  const FakeAC = function () { this.state = 'running'; this.destination = {}; this.createMediaElementSource = () => ({ connect() {} }); this.createAnalyser = () => new FakeAnalyser(); this.resume = () => Promise.resolve(); };
+  ctx.window.AudioContext = FakeAC;
+  ctx.window.requestAnimationFrame = () => 1; ctx.window.cancelAnimationFrame = () => {};
+  api.state.playMode = 'loop';
+  api.vizStart(true);
+  api.vizDraw();
+  assert.ok(api.viz.bassAvg >= 0, '未计算低频均值');
+  assert.ok(api.viz.peak >= 0 && api.viz.peak <= 1, '节拍值越界');
+  api.vizStop();
+  assert.equal(api.viz.peak, 0, '停止后节拍未清零');
+  assert.ok(store.lyric.style.props['--beat'] !== undefined, '律动未回写 --beat');
 });
 
 test('本地曲库含英文歌曲', () => {

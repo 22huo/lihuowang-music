@@ -10,6 +10,13 @@
   // 确认/输入封装：始终实时查找，测试中可注入桩实现，浏览器里走原生对话框。
   const winConfirm = msg => (typeof window !== 'undefined' && typeof window.confirm === 'function') ? window.confirm(msg) : true;
   const winPrompt = (msg, def) => (typeof window !== 'undefined' && typeof window.prompt === 'function') ? window.prompt(msg, def) : null;
+  // 根元素 class / 自定义属性的安全封装（测试桩的 documentElement 可能没有 classList/dataset）
+  function rootClass(name, on) {
+    try { const el = document.documentElement; if (el && el.classList) el.classList.toggle(name, !!on); } catch (e) {}
+  }
+  function rootData(k, v) {
+    try { const el = document.documentElement; if (el && el.dataset) el.dataset[k] = v; } catch (e) {}
+  }
 
   const THEMES = [
     { name: '雾蓝藕粉', blue: '#8FB8DE', blueL: '#B8D0E8', blueD: '#76A5D1', blueSoft: 'rgba(143,184,222,.16)', pink: '#E0B5C0', pinkL: '#EED2D9', pinkD: '#D19AA7', pinkSoft: 'rgba(224,181,192,.18)', c1: '#EEF3F9', c2: '#F6F0F4', c3: '#EDF2F8' },
@@ -27,21 +34,37 @@
     { name: '现代黑体', v: '"PingFang SC","Microsoft YaHei",system-ui,sans-serif' },
     { name: '典雅宋体', v: '"Songti SC","SimSun",serif' },
     { name: '文艺楷体', v: '"Kaiti SC","KaiTi",serif' },
-    { name: '圆润字体', v: '"Yuanti SC","Microsoft YaHei UI",sans-serif' }
+    { name: '圆润字体', v: '"Yuanti SC","Microsoft YaHei UI",sans-serif' },
+    { name: '手写行楷', v: '"STXingkai","Xingkai SC","Kaiti SC",cursive' },
+    { name: '古典隶书', v: '"LiSu","STLiti","SimLi",serif' },
+    { name: '雅黑细体', v: '"Microsoft YaHei Light","PingFang SC","Helvetica Neue",sans-serif' },
+    { name: '英文衬线', v: 'Georgia,"Times New Roman","Songti SC",serif' },
+    { name: '等宽代码', v: '"SF Mono","Consolas","Menlo","Courier New",monospace' },
+    { name: '圆黑幼圆', v: '"YouYuan","Yuanti SC","Microsoft YaHei",sans-serif' }
   ];
   const DEMO_ALBUMS = [
     { name: '城市夜行', c1: '#8FB8DE', c2: '#B8D0E8' }, { name: '海岸线', c1: '#93BFC0', c2: '#BEDADB' },
     { name: '未完成的夏天', c1: '#E0B5C0', c2: '#EED2D9' }, { name: '凌晨四点', c1: '#A3B2D4', c2: '#C9D2E6' },
     { name: 'Midnight Echo', c1: '#7C93C9', c2: '#A68FC4' }, { name: 'Golden Hour', c1: '#E8B48A', c2: '#D99AA8' }
   ];
+  const PERSONAS = [
+    { name: '墨客', glyph: '李', motif: 'ink' },
+    { name: '焰心', glyph: '火', motif: 'flame' },
+    { name: '星野', glyph: '旺', motif: 'star' },
+    { name: '律动', glyph: '♪', motif: 'beat' },
+    { name: '花间', glyph: '花', motif: 'bloom' },
+    { name: '极简', glyph: '李', motif: 'mono' }
+  ];
   const state = {
     view: 'library', filter: 'all', grid: false, q: '', sort: 'recent',
     idx: 0, playing: false, playMode: 'loop', vol: 70, pos: 0,
-    theme: 0, font: 0, local: [], demo: demoTracks(), playlists: [], albums: []
+    theme: 0, font: 0, colorMode: 'theme', persona: 0,
+    local: [], demo: demoTracks(), playlists: [], albums: []
   };
   const audio = new Audio();
   audio.volume = state.vol / 100;
   let simTimer = null, deferredPrompt = null;
+  const mood = { raf: 0, t: 0, h1: 208, h2: 338, energy: 0, beat: 0 };
 
   function demoTracks() {
     return [
@@ -65,7 +88,7 @@
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1600); }
 
   // ===== 音频律动可视化：Web Audio 真实频谱 + CSS 动画兜底，全程本地 =====
-  const viz = { ctx: null, analyser: null, source: null, freq: null, raf: 0, canvas: null, c2d: null, mode: 'off' };
+  const viz = { ctx: null, analyser: null, source: null, freq: null, raf: 0, canvas: null, c2d: null, mode: 'off', peak: 0, bassAvg: 0, level: 0 };
 
   function vizInitAudio() {
     if (viz.analyser) return true;
@@ -75,13 +98,19 @@
       viz.ctx = new AC();
       viz.source = viz.ctx.createMediaElementSource(audio);
       viz.analyser = viz.ctx.createAnalyser();
-      viz.analyser.fftSize = 128;
-      viz.analyser.smoothingTimeConstant = 0.82;
+      viz.analyser.fftSize = 256;
+      viz.analyser.smoothingTimeConstant = 0.72;
       viz.freq = new Uint8Array(viz.analyser.frequencyBinCount);
       viz.source.connect(viz.analyser);
       viz.analyser.connect(viz.ctx.destination);
       return true;
     } catch (e) { return false; }
+  }
+
+  function colorPair() {
+    if (state.colorMode === 'emotion') return [`hsl(${mood.h1.toFixed(0)} 60% 72%)`, `hsl(${mood.h2.toFixed(0)} 62% 76%)`];
+    const th = THEMES[state.theme] || THEMES[0];
+    return [th.blue, th.pink];
   }
 
   function vizDraw() {
@@ -91,27 +120,71 @@
     const w = cv.width || 320, h = cv.height || 104;
     if (typeof c.clearRect === 'function') c.clearRect(0, 0, w, h);
     viz.analyser.getByteFrequencyData(viz.freq);
-    const th = THEMES[state.theme] || THEMES[0];
-    let grad = null;
-    if (typeof c.createLinearGradient === 'function') {
-      grad = c.createLinearGradient(0, h, 0, 0);
-      grad.addColorStop(0, th.blue); grad.addColorStop(1, th.pink);
-    }
-    const bars = 32, gap = 3, bw = (w - gap * (bars - 1)) / bars;
-    const span = Math.max(1, Math.floor(viz.freq.length * 0.7));
+    const f = viz.freq, n = f.length;
+
+    // 节拍检测：低频（前 20%）能量相对连续均值的突增 → 触发脉冲
+    const bn = Math.max(2, Math.floor(n * 0.2));
+    let bass = 0, all = 0;
+    for (let i = 0; i < n; i++) { all += f[i]; if (i < bn) bass += f[i]; }
+    bass /= bn; all /= n;
+    viz.level = all / 255;
+    viz.bassAvg = viz.bassAvg * 0.88 + bass * 0.12;
+    if (bass > viz.bassAvg * 1.28 && bass > 24) viz.peak = 1;
+    else viz.peak *= 0.88;
+    const beat = viz.peak;
+
+    const [c1, c2] = colorPair();
+    const half = h * 0.56;                       // 上半为柱，下半为镜像倒影
+    const bars = 40, gap = 2.5, bw = (w - gap * (bars - 1)) / bars;
+    const span = Math.max(1, Math.floor(n * 0.62));
+    const baseGrad = (typeof c.createLinearGradient === 'function')
+      ? (() => { const g = c.createLinearGradient(0, half, 0, 0); g.addColorStop(0, c1); g.addColorStop(1, c2); return g; })()
+      : null;
+
     for (let i = 0; i < bars; i++) {
-      const v = (viz.freq[Math.floor(i * span / bars)] || 0) / 255;
-      const bh = Math.max(3, v * (h - 10)), x = i * (bw + gap), y = h - bh;
-      c.fillStyle = grad || th.blue;
+      const v = (f[Math.floor(i * span / bars)] || 0) / 255;
+      const bh = Math.max(2.5, v * (half - 8) * (1 + beat * 0.35));
+      const x = i * (bw + gap), y = half - bh;
+      const r = Math.min(3, bw / 2);
+      c.fillStyle = baseGrad || c1;
+      if (typeof c.shadowBlur === 'number') { c.shadowBlur = 6 + beat * 14; c.shadowColor = c2; }
       if (typeof c.beginPath === 'function' && typeof c.roundRect === 'function') {
-        c.beginPath(); c.roundRect(x, y, bw, bh, Math.min(3, bw / 2)); c.fill();
+        c.beginPath(); c.roundRect(x, y, bw, bh, r); c.fill();
       } else if (typeof c.fillRect === 'function') c.fillRect(x, y, bw, bh);
+      // 倒影（更淡、渐隐）
+      if (typeof c.globalAlpha === 'number') c.globalAlpha = 0.22;
+      if (typeof c.beginPath === 'function' && typeof c.roundRect === 'function') {
+        c.beginPath(); c.roundRect(x, h - bh * 0.5, bw, bh * 0.5, r); c.fill();
+      } else if (typeof c.fillRect === 'function') c.fillRect(x, h - bh * 0.5, bw, bh * 0.5);
+      if (typeof c.globalAlpha === 'number') c.globalAlpha = 1;
     }
+    if (typeof c.shadowBlur === 'number') c.shadowBlur = 0;
+    if (typeof c.textAlign === 'string') {
+      c.globalAlpha = 0.06 + beat * 0.22;
+      c.fillStyle = c2;
+      c.beginPath(); c.arc(w / 2, half, half * (0.5 + beat * 0.4), 0, Math.PI * 2); c.fill();
+      c.globalAlpha = 1;
+    }
+    // 同步给封面/律动容器的脉冲（设在 dock 上，舞台与封面共同继承）
+    const box = $('lyric');
+    if (box) box.style.setProperty('--beat', beat.toFixed(2));
+    const dock = $('dock');
+    if (dock) dock.style.setProperty('--beat', beat.toFixed(2));
+    mood.beat = beat;
   }
 
   function vizStopRaf() {
     if (viz.raf && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(viz.raf);
     viz.raf = 0;
+  }
+  function vizSizeCanvas(cv) {
+    try {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(120, Math.round((cv.clientWidth || cv.width || 320) * dpr));
+      const h = Math.max(60, Math.round((cv.clientHeight || cv.height || 104) * dpr));
+      if (cv.width !== w) cv.width = w;
+      if (cv.height !== h) cv.height = h;
+    } catch (e) {}
   }
   function vizStart(realAudio) {
     const box = $('lyric'); if (!box) return 'off';
@@ -120,7 +193,7 @@
     if (realAudio && cv && typeof cv.getContext === 'function' && typeof window.requestAnimationFrame === 'function') {
       try {
         viz.canvas = cv; viz.c2d = cv.getContext('2d');
-        if (viz.c2d && vizInitAudio()) live = true;
+        if (viz.c2d && vizInitAudio()) { live = true; vizSizeCanvas(cv); }
       } catch (e) { live = false; }
     }
     if (live) {
@@ -135,8 +208,9 @@
     return viz.mode;
   }
   function vizStop() {
-    vizStopRaf();
-    const box = $('lyric'); if (box) box.classList.remove('playing');
+    vizStopRaf(); viz.peak = 0;
+    const box = $('lyric'); if (box) { box.classList.remove('playing'); box.style.setProperty('--beat', '0'); }
+    const dock = $('dock'); if (dock) dock.style.setProperty('--beat', '0');
   }
   function vizUpdate() {
     const t = all()[state.idx], box = $('lyric');
@@ -149,11 +223,71 @@
     const t = THEMES[state.theme], s = document.documentElement.style;
     const map = { '--blue': t.blue, '--blue-l': t.blueL, '--blue-d': t.blueD, '--blue-soft': t.blueSoft, '--pink': t.pink, '--pink-l': t.pinkL, '--pink-d': t.pinkD, '--pink-soft': t.pinkSoft, '--c1': t.c1, '--c2': t.c2, '--c3': t.c3 };
     for (const k in map) s.setProperty(k, map[k]);
+    rootClass('emotion', state.colorMode === 'emotion');
   }
   function applyFont() { document.documentElement.style.setProperty('--font', FONTS[state.font].v); }
 
+  // ===== 情绪配色：静默时缓慢流动，播放时随低频能量/频谱中心实时渐变（低饱和） =====
+  function setMoodVars(h1, h2) {
+    const s = document.documentElement.style;
+    s.setProperty('--blue', `hsl(${h1} 46% 74%)`);
+    s.setProperty('--blue-l', `hsl(${h1} 50% 84%)`);
+    s.setProperty('--blue-d', `hsl(${h1} 44% 62%)`);
+    s.setProperty('--blue-soft', `hsla(${h1} 50% 74% / .16)`);
+    s.setProperty('--pink', `hsl(${h2} 48% 78%)`);
+    s.setProperty('--pink-l', `hsl(${h2} 52% 87%)`);
+    s.setProperty('--pink-d', `hsl(${h2} 46% 66%)`);
+    s.setProperty('--pink-soft', `hsla(${h2} 50% 78% / .18)`);
+    s.setProperty('--c1', `hsl(${h1} 38% 96%)`);
+    s.setProperty('--c2', `hsl(${h2} 38% 96%)`);
+    s.setProperty('--c3', `hsl(${h1} 34% 96%)`);
+  }
+  function emotionTick() {
+    if (state.colorMode !== 'emotion') { mood.raf = 0; return; }
+    mood.raf = (typeof window.requestAnimationFrame === 'function') ? window.requestAnimationFrame(emotionTick) : 0;
+    mood.t += 0.016;
+    let h1, h2;
+    if (viz.analyser && viz.freq) {
+      viz.analyser.getByteFrequencyData(viz.freq);
+      const n = viz.freq.length, bn = Math.max(1, Math.floor(n * 0.25));
+      let all = 0, low = 0;
+      for (let i = 0; i < n; i++) { all += viz.freq[i]; if (i < bn) low += viz.freq[i]; }
+      all /= n * 255; low /= bn * 255;
+      mood.energy = Math.min(1, all * 1.7);
+      h1 = 192 + low * 86 + Math.sin(mood.t * 0.55) * 18;
+      h2 = h1 + 118 + all * 70;
+    } else {
+      h1 = 200 + Math.sin(mood.t * 0.22) * 46;
+      h2 = h1 + 128 + Math.sin(mood.t * 0.33) * 26;
+      mood.energy = 0.3 + 0.22 * (0.5 + 0.5 * Math.sin(mood.t * 0.9));
+    }
+    mood.h1 = ((h1 % 360) + 360) % 360;
+    mood.h2 = ((h2 % 360) + 360) % 360;
+    setMoodVars(mood.h1.toFixed(1), mood.h2.toFixed(1));
+  }
+  function startEmotion() {
+    if (mood.raf || typeof window.requestAnimationFrame !== 'function') return;
+    emotionTick();
+  }
+  function stopEmotion() { if (mood.raf && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(mood.raf); mood.raf = 0; }
+  function setColorMode(mode) {
+    state.colorMode = mode === 'emotion' ? 'emotion' : 'theme';
+    rootClass('emotion', state.colorMode === 'emotion');
+    if (state.colorMode === 'emotion') startEmotion();
+    else { stopEmotion(); applyTheme(); }
+    const mb = $('moodBtn'); if (mb) mb.classList.toggle('on', state.colorMode === 'emotion');
+  }
+
+  // ===== 个性（logo 字形 + 视觉母题），点击循环切换 =====
+  function applyPersona() {
+    const p = PERSONAS[state.persona] || PERSONAS[0];
+    rootData('persona', p.motif);
+    try { const l = document.querySelector('.logo'); if (l) l.textContent = p.glyph; } catch (e) {}
+    const pb = $('personaBtn'); if (pb) { if (typeof pb.setAttribute === 'function') pb.setAttribute('title', '切换个性 · ' + p.name); else pb.title = '切换个性 · ' + p.name; }
+  }
+
   function savePrefs() {
-    try { localStorage.setItem('lm-prefs', JSON.stringify({ theme: state.theme, font: state.font, playMode: state.playMode })); } catch (e) {}
+    try { localStorage.setItem('lm-prefs', JSON.stringify({ theme: state.theme, font: state.font, playMode: state.playMode, colorMode: state.colorMode, persona: state.persona })); } catch (e) {}
   }
   function loadPrefs() {
     try {
@@ -161,6 +295,8 @@
       if (typeof p.theme === 'number') state.theme = p.theme % THEMES.length;
       if (typeof p.font === 'number') state.font = p.font % FONTS.length;
       if (C.PLAY_MODES.includes(p.playMode)) state.playMode = p.playMode;
+      if (p.colorMode === 'emotion') state.colorMode = 'emotion';
+      if (typeof p.persona === 'number') state.persona = p.persona % PERSONAS.length;
     } catch (e) {}
   }
 
@@ -177,6 +313,9 @@
       if (pls && pls.length) state.playlists = pls;
       if (albs && albs.length) state.albums = albs;
       state.hiddenAlbums = Array.isArray(hidden) ? hidden : [];
+      return Store.getMeta('albumRenames');
+    }).then(renames => {
+      state.albumRenames = (renames && typeof renames === 'object') ? renames : {};
     })
       .catch(() => {}).then(() => render());
   }
@@ -203,7 +342,7 @@
           <div class="tidx">${active && state.playing ? '▶' : String(i + 1).padStart(2, '0')}</div>
           <div class="tmain"><div class="cover" style="background:${coverFor(t)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
             <div style="min-width:0"><div class="tt">${esc(t.title)}${t.url ? ' <span class="q-badge">本地</span>' : ''}</div><div class="ts">${esc(t.artist)}</div></div></div>
-          <div class="cell">${esc(t.artist)}</div><div class="cell">${esc(t.album || '—')}</div>
+          <div class="cell">${esc(t.artist)}</div><div class="cell">${esc(albumName(t.album) || '—')}</div>
           <div><span class="q-badge">${esc(t.format)}</span></div><div class="cell" style="text-align:right">${t.dur ? fmt(t.dur) : '--:--'}</div>
           <div class="heart ${t.fav ? 'on' : ''}" data-fav="${realIdx}">${t.fav ? '♥' : '♡'}</div>
           <div class="del-btn ${t.url ? '' : 'disabled'}" data-del="${realIdx}" title="删除">${t.url ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>' : ''}</div></div>`;
@@ -218,9 +357,9 @@
         : `<div class="empty"><b>还没有歌单</b>导入本地音乐后可在曲库中管理</div>`;
     } else if (state.grid || (state.view === 'library' && state.filter === 'albums')) {
       const albs = dedupAlbums();
-      const cnt = name => all().filter(t => (t.album || '未归类') === name).length;
+      const cnt = name => all().filter(t => albumName(t.album || '未归类') === name).length;
       body = `<div class="album-bar"><button class="album-new" data-newalbum>＋ 新建专辑</button><span class="album-tip">共 ${albs.length} 张专辑</span></div>` +
-        `<div class="grid">${albs.map(a => `<div class="card album-card" data-album="${esc(a.name)}"><div class="del-album" data-delalbum="${esc(a.name)}" title="删除专辑"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></div><div class="art" style="background:linear-gradient(135deg,${a.c1},${a.c2})"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div><div class="ct">${esc(a.name)}</div><div class="cs">${esc(a.artist)} · ${cnt(a.name)} 首${a.custom ? ' · 自建' : ''}</div></div>`).join('')}</div>`;
+        `<div class="grid">${albs.map(a => `<div class="card album-card" data-album="${esc(a.name)}"><div class="alb-acts"><div class="edit-album" data-renamealbum="${esc(a.name)}" title="重命名专辑"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L20 8l-4-4L4 16v4zM14 6l4 4"/></svg></div><div class="del-album" data-delalbum="${esc(a.name)}" title="删除专辑"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div><div class="art" style="background:linear-gradient(135deg,${a.c1},${a.c2})"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div><div class="ct">${esc(a.name)}</div><div class="cs">${esc(a.artist)} · ${cnt(a.name)} 首${a.custom ? ' · 自建' : ''}</div></div>`).join('')}</div>`;
     } else body = renderList(list);
     const totalSec = all().reduce((s, t) => s + (t.dur || 0), 0);
     $('content').innerHTML = `
@@ -239,15 +378,22 @@
       </div>`;
     const sel = $('sort'); if (sel) { sel.value = state.sort; sel.onchange = e => { state.sort = e.target.value; renderContent(); }; }
   }
+  function albumName(n) { const m = state.albumRenames || {}; return m[n] || n; }
   function dedupAlbums() {
-    const hidden = state.hiddenAlbums || [];
+    const hidden = (state.hiddenAlbums || []).map(albumName);
     const map = new Map();
-    const add = a => { if (a && a.name && !hidden.includes(a.name)) map.set(a.name, Object.assign({}, a)); };
+    const add = a => {
+      if (!a || !a.name) return;
+      const name = albumName(a.name);
+      if (hidden.includes(name)) return;
+      if (!map.has(name)) map.set(name, Object.assign({}, a, { name }));
+    };
     DEMO_ALBUMS.forEach(add);
     (state.albums || []).forEach(add);
     all().forEach(t => {
-      const n = t.album || '未归类';
-      if (!map.has(n)) add({ name: n, artist: t.artist || '', c1: '#8FB8DE', c2: '#E0B5C0' });
+      const base = t.album || '未归类';
+      const n = albumName(base);
+      if (!map.has(n)) add({ name: base, artist: t.artist || '', c1: '#8FB8DE', c2: '#E0B5C0' });
     });
     return Array.from(map.values());
   }
@@ -412,16 +558,69 @@
       .catch(() => { toast('删除失败'); return 0; });
   }
 
-  function openPlayer() { $('dock').classList.add('show'); }
-  function closePlayer() { $('dock').classList.remove('show'); }
+  // 重命名专辑：记录旧→新映射（持久化，兼容内置示例专辑），并同步迁移曲目归属。
+  function renameAlbum(oldName, newName) {
+    oldName = String(oldName || ''); newName = String(newName || '').trim();
+    if (!newName) { toast('请输入新专辑名'); return Promise.resolve(0); }
+    if (newName === oldName) return Promise.resolve(0);
+    if (dedupAlbums().some(a => a.name === newName)) { toast('已存在同名专辑'); return Promise.resolve(0); }
+    const jobs = [];
+    // 记录映射（旧名 → 新名），内置专辑也能正确显示为新名
+    state.albumRenames = state.albumRenames || {};
+    state.albumRenames[oldName] = newName;
+    // 清理历史上的反向映射，避免链式错乱
+    Object.keys(state.albumRenames).forEach(k => { if (k !== oldName && state.albumRenames[k] === newName) delete state.albumRenames[k]; });
+    jobs.push(Store.setMeta('albumRenames', state.albumRenames));
+    // 自建专辑直接改名
+    const custom = (state.albums || []).find(a => a.name === oldName || albumName(a.name) === oldName);
+    if (custom) { custom.name = newName; jobs.push(Store.putAlbum(custom)); }
+    // 曲目归属迁移
+    all().forEach(t => {
+      const base = t.album || '未归类';
+      if (base === oldName || albumName(base) === oldName) {
+        t.album = newName;
+        if (t.url) jobs.push(Store.putTrack(t));
+      }
+    });
+    // 取消新名的隐藏状态，保留旧名隐藏（若曾隐藏）
+    const hidden = (state.hiddenAlbums || []).filter(n => n !== newName);
+    state.hiddenAlbums = hidden;
+    jobs.push(Store.setMeta('hiddenAlbums', hidden));
+    return Promise.all(jobs)
+      .then(() => { render(); toast('专辑已改名：' + newName); return 1; })
+      .catch(() => { toast('改名失败'); return 0; });
+  }
+
+  function openPlayer() {
+    $('dock').classList.add('show');
+    rootClass('player-open', true);
+    const cv = $('vizCanvas');
+    if (cv && viz.mode === 'live') vizSizeCanvas(cv);
+  }
+  function closePlayer() {
+    $('dock').classList.remove('show');
+    rootClass('player-open', false);
+  }
 
   // 事件绑定
   $('play').onclick = toggle; $('miniPlay').onclick = e => { e.stopPropagation(); toggle(); };
   $('next').onclick = next; $('miniNext').onclick = e => { e.stopPropagation(); next(); };
   $('prev').onclick = prev; $('dockClose').onclick = closePlayer;
   $('mini').onclick = openPlayer;
-  $('themeBtn').onclick = () => { state.theme = (state.theme + 1) % THEMES.length; applyTheme(); savePrefs(); toast('配色：' + THEMES[state.theme].name); };
+  $('themeBtn').onclick = () => {
+    if (state.colorMode === 'emotion') { setColorMode('theme'); savePrefs(); toast('已切回主题配色'); return; }
+    state.theme = (state.theme + 1) % THEMES.length; applyTheme(); savePrefs(); toast('配色：' + THEMES[state.theme].name);
+  };
+  $('moodBtn').onclick = () => {
+    const on = state.colorMode !== 'emotion';
+    setColorMode(on ? 'emotion' : 'theme'); savePrefs();
+    toast(on ? '情绪配色：随音乐渐变' : '已切回主题配色');
+  };
   $('fontBtn').onclick = () => { state.font = (state.font + 1) % FONTS.length; applyFont(); savePrefs(); toast('字体：' + FONTS[state.font].name); };
+  $('personaBtn').onclick = () => {
+    state.persona = (state.persona + 1) % PERSONAS.length; applyPersona(); savePrefs();
+    toast('个性：' + PERSONAS[state.persona].name);
+  };
   $('shuffle').onclick = cycleMode;
   $('repeat').onclick = () => { state.playMode = state.playMode === 'single' ? 'loop' : 'single'; renderPlayer(); savePrefs(); toast('播放方式：' + C.PLAY_MODE_LABELS[state.playMode]); };
   $('search').oninput = e => { state.q = e.target.value; renderContent(); };
@@ -442,10 +641,11 @@
     const mode = e.target.closest('[data-mode]'); if (mode) { state.grid = mode.dataset.mode === 'grid'; renderContent(); return; }
     const fav = e.target.closest('[data-fav]'); if (fav) { e.stopPropagation(); toggleFav(+fav.dataset.fav); return; }
     const delAlbum = e.target.closest('[data-delalbum]'); if (delAlbum) { e.stopPropagation(); const n = delAlbum.dataset.delalbum; if (winConfirm('确定删除专辑「' + n + '」吗？曲目本身不会删除。')) deleteAlbum(n); return; }
+    const renAlbum = e.target.closest('[data-renamealbum]'); if (renAlbum) { e.stopPropagation(); const n = renAlbum.dataset.renamealbum; const nn = winPrompt('输入新的专辑名（原：' + n + '）：', n); if (nn && nn.trim() && nn.trim() !== n) renameAlbum(n, nn); return; }
     if (e.target.closest('[data-newalbum]')) { const n = winPrompt('输入新专辑名称：', ''); if (n) createAlbum(n); return; }
     const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); const i = +del.dataset.del; const t = all()[i]; if (t && t.url && winConfirm('确定删除「' + t.title + '」吗？此操作不可恢复。')) deleteTrack(i); return; }
-    const q = e.target.closest('[data-q]'); if (q) { play(+q.dataset.q); renderContent(); return; }
-    const track = e.target.closest('[data-play]'); if (track) { const i = +track.dataset.play; if (i === state.idx) toggle(); else play(i); renderContent(); return; }
+    const q = e.target.closest('[data-q]'); if (q) { play(+q.dataset.q); renderContent(); openPlayer(); return; }
+    const track = e.target.closest('[data-play]'); if (track) { const i = +track.dataset.play; if (i === state.idx && state.playing) { openPlayer(); } else { play(i); renderContent(); openPlayer(); } return; }
   });
 
   // 拖拽导入
@@ -466,16 +666,17 @@
   }
   $('installMini').onclick = doInstall;
   $('installTop').onclick = doInstall;
+  window.addEventListener('resize', () => { const cv = $('vizCanvas'); if (cv && viz.mode === 'live') vizSizeCanvas(cv); });
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 
   // 启动
-  loadPrefs(); applyTheme(); applyFont();
+  loadPrefs(); applyTheme(); applyFont(); applyPersona(); setColorMode(state.colorMode);
   render(); loadLibrary();
 
   window.__app = {
-    state, THEMES, FONTS, all, tracks, render, play, pause, toggle, next, prev,
-    importFiles, toggleFav, applyTheme, applyFont, openPlayer, closePlayer, doInstall,
-    loadLibrary, grad, deleteTrack, createAlbum, deleteAlbum, dedupAlbums, cycleMode,
-    viz, vizStart, vizStop, vizUpdate, vizInitAudio
+    state, THEMES, FONTS, PERSONAS, all, tracks, render, play, pause, toggle, next, prev,
+    importFiles, toggleFav, applyTheme, applyFont, applyPersona, openPlayer, closePlayer, doInstall,
+    loadLibrary, grad, deleteTrack, createAlbum, deleteAlbum, renameAlbum, dedupAlbums, cycleMode,
+    viz, vizStart, vizStop, vizUpdate, vizInitAudio, vizDraw, setColorMode, colorPair, mood
   };
 })();
