@@ -90,6 +90,34 @@
     return (prefix || 'id') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   }
 
+  // 播放模式：order 顺序 / loop 列表循环 / single 单曲循环 / shuffle 随机
+  const PLAY_MODES = ['order', 'loop', 'single', 'shuffle'];
+  const PLAY_MODE_LABELS = { order: '顺序播放', loop: '列表循环', single: '单曲循环', shuffle: '随机播放' };
+
+  // 返回下一首的下标；单曲循环返回当前；随机避开当前曲目。
+  function nextIndex(mode, current, total, randomFn) {
+    if (!total || total < 1) return 0;
+    const cur = Math.max(0, Math.min(current | 0, total - 1));
+    if (mode === 'single') return cur;
+    if (mode === 'shuffle') {
+      if (total === 1) return 0;
+      const rnd = typeof randomFn === 'function' ? randomFn : Math.random;
+      let i = Math.floor(rnd() * total) % total;
+      if (i === cur) i = (i + 1) % total;
+      return i;
+    }
+    const next = (cur + 1) % total;
+    if (mode === 'order' && cur === total - 1) return -1;
+    return next;
+  }
+
+  // 上一首：随机模式下退回顺序上一首，保证可预期。
+  function prevIndex(mode, current, total) {
+    if (!total || total < 1) return 0;
+    const cur = Math.max(0, Math.min(current | 0, total - 1));
+    return (cur - 1 + total) % total;
+  }
+
   function addToPlaylist(playlist, trackIds) {
     const ids = new Set(Array.isArray(playlist.trackIds) ? playlist.trackIds : []);
     (Array.isArray(trackIds) ? trackIds : [trackIds]).forEach(id => { if (id) ids.add(id); });
@@ -119,6 +147,7 @@
 
   return {
     isAudioFile, stripExt, parseFilename, formatTime, formatSize,
-    filterTracks, uniqueId, addToPlaylist, removeFromPlaylist, coverGradient, hash
+    filterTracks, uniqueId, addToPlaylist, removeFromPlaylist, coverGradient, hash,
+    PLAY_MODES, PLAY_MODE_LABELS, nextIndex, prevIndex
   };
 });

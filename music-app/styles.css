@@ -75,16 +75,21 @@ body{font-family:var(--font);color:var(--ink);font-size:13px;overflow:hidden;-we
 .search svg{color:var(--muted);flex:none}
 .search input{border:0;outline:0;background:transparent;font-size:12px;color:var(--ink);width:100%;font-family:var(--font)}
 .search input::placeholder{color:var(--muted)}
-.ib{width:34px;height:34px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2);background:var(--glass-2);border:1px solid var(--line);transition:.18s;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
-.install-top{display:none;color:#fff;background:linear-gradient(135deg,var(--blue),var(--pink));border-color:transparent}
+.ib{width:36px;height:36px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2);background:var(--glass-2);border:1px solid var(--line);transition:.18s;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.ib.theme,.ib.font{width:38px;height:38px;color:#fff;border-color:rgba(255,255,255,.55);box-shadow:0 7px 18px rgba(143,184,222,.34),inset 0 1px 1px rgba(255,255,255,.6)}
+.ib.theme{background:linear-gradient(135deg,var(--pink),var(--pink-d))}
+.ib.font{background:linear-gradient(135deg,var(--blue),var(--blue-d))}
+.ib.theme .dot,.ib.font .dot{width:7px;height:7px;right:4px;bottom:4px;border:1.5px solid #fff;background:#fff}
+.ib.theme:hover,.ib.font:hover{color:#fff;transform:translateY(-2px) scale(1.04)}
+.install-top{display:none;color:#fff;background:linear-gradient(135deg,var(--blue),var(--pink));border-color:transparent;box-shadow:0 8px 20px rgba(143,184,222,.45),inset 0 1px 1px rgba(255,255,255,.6)}
 .install-top[hidden]{display:none}
 .ib:hover{color:var(--blue-d);transform:translateY(-1px)}
 .ib:active{transform:scale(.93)}
 .ib .dot{position:absolute;right:5px;bottom:5px;width:6px;height:6px;border-radius:50%}
 .ib.theme .dot{background:var(--pink);border:1px solid #fff}
 .ib.font .dot{background:var(--blue);border:1px solid #fff}
-.btn-import{display:flex;align-items:center;gap:6px;padding:0 14px;height:34px;border-radius:11px;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--blue),var(--pink));border:1px solid rgba(255,255,255,.5);font-size:12px;font-weight:600;box-shadow:0 6px 16px rgba(143,184,222,.35),inset 0 1px 1px rgba(255,255,255,.5)}
-.btn-import:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.btn-import{display:flex;align-items:center;gap:6px;padding:0 16px;height:38px;border-radius:12px;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--blue),var(--pink));border:1px solid rgba(255,255,255,.55);font-size:12px;font-weight:700;letter-spacing:.3px;box-shadow:0 9px 22px rgba(143,184,222,.45),inset 0 1px 1px rgba(255,255,255,.6)}
+.btn-import:hover{filter:brightness(1.06);transform:translateY(-2px)}
 #file{display:none}
 .drop-hint{display:none;position:absolute;inset:16px;z-index:9;border:2px dashed var(--blue);border-radius:var(--r);align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--blue-d);background:rgba(255,255,255,.55);backdrop-filter:blur(10px)}
 .drop-hint.show{display:flex}
@@ -111,7 +116,7 @@ body{font-family:var(--font);color:var(--ink);font-size:13px;overflow:hidden;-we
 select{font-family:var(--font);font-size:11.5px;color:var(--ink-2);background:var(--glass-2);border:1px solid var(--line);border-radius:9px;padding:6px 10px;outline:none;cursor:pointer}
 
 /* 歌曲表 */
-.track-head,.track{display:grid;grid-template-columns:34px 1fr 118px 128px 74px 62px 30px;align-items:center;gap:8px}
+.track-head,.track{display:grid;grid-template-columns:34px 1fr 118px 128px 74px 62px 30px 26px;align-items:center;gap:8px}
 .track-head{padding:8px 10px;font-size:10.5px;color:var(--muted);border-bottom:1px solid var(--line-2)}
 .track{padding:8px 10px;border-radius:12px;transition:.16s;cursor:pointer;border:1px solid transparent}
 .track:hover{background:var(--glass-3)}
@@ -127,13 +132,23 @@ select{font-family:var(--font);font-size:11.5px;color:var(--ink-2);background:va
 .q-badge{display:inline-block;font-size:9px;padding:1px 6px;border-radius:5px;background:var(--pink-soft);color:var(--pink-d);font-weight:600}
 .heart{cursor:pointer;font-size:14px;color:var(--muted);text-align:center;transition:.18s}
 .heart.on{color:var(--pink-d)}
+.del-btn{width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);opacity:.55;transition:.18s}
+.del-btn:hover{color:#fff;background:linear-gradient(135deg,var(--pink),var(--pink-d));opacity:1;transform:scale(1.08)}
+.del-btn.disabled{opacity:.12;cursor:default;pointer-events:none}
 .empty{padding:40px;text-align:center;color:var(--muted);font-size:12px;line-height:1.9}
 .empty b{display:block;color:var(--ink-2);font-size:14px;margin-bottom:6px}
 
 /* 专辑/歌单 */
+.album-bar{display:flex;align-items:center;gap:12px;margin:14px 0 4px}
+.album-new{padding:8px 16px;border-radius:12px;cursor:pointer;color:#fff;font-family:var(--font);font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,.55);background:linear-gradient(135deg,var(--blue),var(--pink));box-shadow:0 8px 20px rgba(143,184,222,.4),inset 0 1px 1px rgba(255,255,255,.6);transition:.18s}
+.album-new:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.album-tip{font-size:11px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px}
-.card{padding:10px;border-radius:14px;cursor:pointer;transition:.2s;background:var(--glass-2);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.card{padding:10px;border-radius:14px;cursor:pointer;transition:.2s;background:var(--glass-2);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.8);position:relative}
 .card:hover{transform:translateY(-3px);box-shadow:var(--sh-lg)}
+.del-album{position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(0,0,0,.28);backdrop-filter:blur(6px);opacity:0;transition:.18s;z-index:2}
+.album-card:hover .del-album{opacity:1}
+.del-album:hover{background:var(--pink-d);transform:scale(1.12)}
 .card .art{height:112px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:9px;position:relative;box-shadow:0 6px 16px rgba(120,150,190,.26),inset 0 1px 1px rgba(255,255,255,.5);overflow:hidden}
 .card .art::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.5),transparent 58%)}
 .card .ct{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -161,6 +176,10 @@ select{font-family:var(--font);font-size:11.5px;color:var(--ink-2);background:va
 .lyric{margin:18px 0;padding:13px 14px;border-radius:13px;background:var(--glass-2);border:1px solid var(--line);font-size:11.5px;line-height:1.9;color:var(--ink-2);height:104px;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);position:relative}
 .lyric .hl{color:var(--blue-d);font-weight:700}
 .lyric::after{content:"";position:absolute;left:0;right:0;bottom:0;height:36px;background:linear-gradient(transparent,var(--glass-2))}
+.mode-row{display:flex;justify-content:center;margin-bottom:12px}
+.mode-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:20px;cursor:pointer;font-family:var(--font);font-size:12px;font-weight:700;color:var(--blue-d);border:1px solid var(--line);background:linear-gradient(135deg,var(--blue-soft),var(--pink-soft));box-shadow:0 6px 16px rgba(143,184,222,.22),inset 0 1px 0 rgba(255,255,255,.85);transition:.18s}
+.mode-chip:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(143,184,222,.32)}
+.mode-chip #modeIcon{font-size:15px;line-height:1}
 .ctrls{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:16px}
 .ctrl{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2);background:var(--glass-2);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);transition:.18s}
 .ctrl:hover{color:var(--blue-d);transform:translateY(-1px)}
@@ -205,9 +224,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
   .stat .si{width:30px;height:30px;border-radius:9px}
   .stat .sv{font-size:16px}.stat .sl{font-size:9.5px}
   .section{padding:14px 12px}
-  .track-head,.track{grid-template-columns:26px 1fr 64px 30px;gap:6px}
+  .track-head,.track{grid-template-columns:24px 1fr 40px 26px 24px;gap:5px}
   .track-head> :nth-child(3),.track-head> :nth-child(4),.track-head> :nth-child(5),
   .track> :nth-child(3),.track> :nth-child(4),.track> :nth-child(5){display:none}
+  .del-btn{opacity:.85}
   .grid{grid-template-columns:repeat(2,1fr);gap:10px}
   .plist{grid-template-columns:1fr;gap:8px}
 

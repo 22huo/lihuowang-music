@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const DB_NAME = 'yiqu-duanchang';
-  const VERSION = 1;
+  const VERSION = 2;
   let dbPromise = null;
 
   function open() {
@@ -23,6 +23,7 @@
           s.createIndex('addedAt', 'addedAt');
         }
         if (!db.objectStoreNames.contains('playlists')) db.createObjectStore('playlists', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('albums')) db.createObjectStore('albums', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
       };
       req.onsuccess = () => resolve(req.result);
@@ -61,6 +62,10 @@
   function putPlaylist(p) { return tx('playlists', 'readwrite', os => os.put(p)); }
   function deletePlaylist(id) { return tx('playlists', 'readwrite', os => os.delete(id)); }
 
+  function getAlbums() { return tx('albums', 'readonly', os => os.getAll()); }
+  function putAlbum(a) { return tx('albums', 'readwrite', os => os.put(a)); }
+  function deleteAlbum(id) { return tx('albums', 'readwrite', os => os.delete(id)); }
+
   // 通用接口（供 UI 层使用）
   function getAll(store) { return tx(store, 'readonly', os => os.getAll()); }
   function put(store, value) { return tx(store, 'readwrite', os => os.put(value)); }
@@ -69,17 +74,19 @@
   function setMeta(key, value) { return tx('meta', 'readwrite', os => os.put({ key, value })); }
 
   function exportData() {
-    return Promise.all([allTracks(), getPlaylists(), getMeta('tags'), getMeta('history')])
-      .then(([tracks, playlists, tags, history]) => ({
-        version: 1, exportedAt: new Date().toISOString(),
+    return Promise.all([allTracks(), getPlaylists(), getAlbums(), getMeta('tags'), getMeta('history')])
+      .then(([tracks, playlists, albums, tags, history]) => ({
+        version: 2, exportedAt: new Date().toISOString(),
         tracks: tracks.map(t => { const c = Object.assign({}, t); delete c.blob; return c; }),
-        playlists, tags: tags || [], history: history || []
+        playlists, albums, tags: tags || [], history: history || []
       }));
   }
 
   return {
     open, putTrack, putTracks, getTrack, allTracks, deleteTrack, clearTracks,
-    getPlaylists, putPlaylist, deletePlaylist, getMeta, setMeta, exportData,
+    getPlaylists, putPlaylist, deletePlaylist,
+    getAlbums, putAlbum, deleteAlbum,
+    getMeta, setMeta, exportData,
     getAll, put
   };
 });

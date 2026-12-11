@@ -34,12 +34,18 @@ function boot() {
   const store = {};
   const getEl = id => (store[id] = store[id] || makeEl());
   const rootStyle = { props: {}, setProperty(k, v) { this.props[k] = v; } };
-  const db = { tracks: [], playlists: [], meta: {} };
+  const db = { tracks: [], playlists: [], albums: [], meta: {} };
   const StoreStub = {
     allTracks: () => Promise.resolve(db.tracks),
     putTrack: t => { const i = db.tracks.findIndex(x => x.id === t.id); i < 0 ? db.tracks.push(t) : db.tracks[i] = t; return Promise.resolve(1); },
+    deleteTrack: id => { const i = db.tracks.findIndex(x => x.id === id); if (i >= 0) db.tracks.splice(i, 1); return Promise.resolve(1); },
     getPlaylists: () => Promise.resolve(db.playlists),
-    putPlaylist: p => { db.playlists.push(p); return Promise.resolve(1); }
+    putPlaylist: p => { const i = db.playlists.findIndex(x => x.id === p.id); i < 0 ? db.playlists.push(p) : db.playlists[i] = p; return Promise.resolve(1); },
+    getAlbums: () => Promise.resolve(db.albums),
+    putAlbum: a => { const i = db.albums.findIndex(x => x.id === a.id); i < 0 ? db.albums.push(a) : db.albums[i] = a; return Promise.resolve(1); },
+    deleteAlbum: id => { const i = db.albums.findIndex(x => x.id === id); if (i >= 0) db.albums.splice(i, 1); return Promise.resolve(1); },
+    getMeta: k => Promise.resolve(db.meta[k]),
+    setMeta: (k, v) => { db.meta[k] = v; return Promise.resolve(1); }
   };
   class MockAudio { constructor() { this.volume = 1; this.currentTime = 0; this.duration = 0; } play() { return Promise.resolve(); } pause() {} addEventListener() {} }
   const ctx = {
@@ -220,5 +226,110 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v2'/.test(sw), '缓存未升级到 v2');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v3'/.test(sw), '缓存未升级到 v3');
+});
+
+// ===== 本次新增功能 =====
+
+test('删除按钮：本地曲目可删、示例曲目禁用', () => {
+  const { api, store } = boot();
+  const h = store.content.innerHTML;
+  assert.ok(h.includes('data-del='), '曲目列表未渲染删除按钮');
+  assert.ok(h.includes('del-btn'), '缺少删除按钮样式类');
+  const demo = api.all().find(t => !t.url);
+  assert.ok(h.includes('del-btn disabled'), '示例曲目删除按钮应禁用');
+  assert.equal(typeof api.deleteTrack, 'function', '缺少删除接口');
+});
+
+test('deleteTrack 从曲库与 IndexedDB 移除本地曲目', async () => {
+  const { api, db } = boot();
+  const files = [{ name: '陈奕迅 - 富士山下.mp3', type: 'audio/mpeg', size: 2048 }];
+  await api.importFiles(files);
+  assert.equal(db.tracks.length, 1);
+  const t = api.all().find(x => x.url);
+  const before = api.all().length;
+  const n = await api.deleteTrack(api.all().indexOf(t));
+  assert.equal(n, 1, '删除返回值错误');
+  assert.equal(db.tracks.length, 0, 'IndexedDB 未删除');
+  assert.equal(api.all().length, before - 1, '曲库未移除');
+});
+
+test('deleteTrack 拒绝删除示例曲目', async () => {
+  const { api, db } = boot();
+  const i = api.all().findIndex(t => !t.url);
+  const n = await api.deleteTrack(i);
+  assert.equal(n, 0, '示例曲目不应被删除');
+  assert.equal(api.all().length, 9, '曲库数量不应变化');
+});
+
+test('播放方式：四种模式齐全且标签完整', () => {
+  const Core = require('../music-app/core.js');
+  assert.deepEqual(Core.PLAY_MODES, ['order', 'loop', 'single', 'shuffle']);
+  for (const m of ['顺序播放', '列表循环', '单曲循环', '随机播放']) {
+    assert.ok(Object.values(Core.PLAY_MODE_LABELS).includes(m), '缺少播放方式：' + m);
+  }
+});
+
+test('配色方案扩充到 10 种，个性按键样式更突出', () => {
+  const { api } = boot();
+  assert.ok(api.THEMES.length >= 10, '配色不足 10 种，实际 ' + api.THEMES.length);
+  const names = api.THEMES.map(t => t.name);
+  assert.ok(names.includes('薄荷青柠') && names.includes('深海靛蓝') && names.includes('暖阳蜜橘'), '缺少新增配色');
+  const css = pread('styles.css');
+  assert.ok(/\.ib\.theme,.ib\.font\{[^}]*color:#fff/.test(css), '主题/字体按键未强化');
+  assert.ok(/\.btn-import\{[^}]*font-weight:700/.test(css), '导入按键未强化');
+});
+
+test('自建专辑：创建与删除持久化', async () => {
+  const { api, db } = boot();
+  const alb = await api.createAlbum('  我的最爱  ');
+  assert.ok(alb, '创建专辑失败');
+  assert.equal(alb.name, '我的最爱', '名称未 trim');
+  assert.ok(api.dedupAlbums().some(a => a.name === '我的最爱'), '新专辑未出现在列表');
+  assert.equal(db.albums.length, 1, '专辑未写入 Store');
+  await api.deleteAlbum('我的最爱');
+  assert.equal(api.dedupAlbums().some(a => a.name === '我的最爱'), false, '自建专辑未删除');
+  assert.equal(db.albums.length, 0, 'Store 未删除专辑');
+});
+
+test('删除专辑：内置专辑进入隐藏列表', async () => {
+  const { api, db } = boot();
+  assert.ok(api.dedupAlbums().some(a => a.name === '城市夜行'), '初始应有内置专辑');
+  await api.deleteAlbum('城市夜行');
+  assert.ok(!api.dedupAlbums().some(a => a.name === '城市夜行'), '专辑未隐藏');
+  assert.ok((db.meta.hiddenAlbums || []).includes('城市夜行'), '隐藏列表未持久化');
+});
+
+test('本地曲库含英文歌曲', () => {
+  const { api } = boot();
+  const titles = api.all().map(t => t.title).join(' ');
+  for (const s of ['Midnight Echo', 'Golden Hour', 'Ocean Eyes']) {
+    assert.ok(titles.includes(s), '缺少英文歌曲 ' + s);
+  }
+  const h = api.state.demo;
+  assert.ok(h.some(t => /[a-zA-Z]{4}/.test(t.artist)), '缺少英文歌手');
+});
+
+test('Core 播放模式：顺序/循环/单曲/随机与边界', () => {
+  const C = require('../music-app/core.js');
+  assert.deepEqual(C.PLAY_MODES, ['order', 'loop', 'single', 'shuffle']);
+  assert.equal(C.nextIndex('order', 2, 3), -1, '顺序播放末首应停止');
+  assert.equal(C.nextIndex('loop', 2, 3), 0, '列表循环应回到第一首');
+  assert.equal(C.nextIndex('single', 1, 3), 1, '单曲循环应停留在当前');
+  assert.equal(C.nextIndex('shuffle', 1, 1), 0, '仅一首时随机应返回自身');
+  assert.equal(C.nextIndex('shuffle', 1, 3, () => 0.1), 0, '随机返回计算出的曲目');
+  assert.equal(C.nextIndex('shuffle', 1, 3, () => 0.5), 2, '随机撞当前应顺延到下一首');
+  assert.equal(C.prevIndex('shuffle', 0, 3), 2, '上一首应回到末尾');
+  assert.ok(C.PLAY_MODE_LABELS.shuffle.includes('随机'));
+});
+
+test('cycleMode 切换播放方式并更新界面', () => {
+  const { api, store } = boot();
+  api.state.playMode = 'order';
+  api.cycleMode();
+  assert.equal(api.state.playMode, 'loop');
+  assert.equal(store.modeLabel.textContent, '列表循环');
+  api.cycleMode(); api.cycleMode();
+  assert.equal(api.state.playMode, 'shuffle');
+  assert.equal(store.modeIcon.textContent, '⤨');
 });

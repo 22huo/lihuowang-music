@@ -1,0 +1,5 @@
+appId: wbapp_jmRx2poZiEw5KX4ptbz5iw
+name: 李火旺本地音乐
+localDir: F:\音乐开发\music-app
+appType: web
+entryHtml: index.html

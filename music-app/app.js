@@ -7,13 +7,21 @@
   const $ = id => document.getElementById(id);
   const C = window.Core, Store = window.Store;
   if (!C || !Store) throw new Error('Core / Store 未加载');
+  // 确认/输入封装：始终实时查找，测试中可注入桩实现，浏览器里走原生对话框。
+  const winConfirm = msg => (typeof window !== 'undefined' && typeof window.confirm === 'function') ? window.confirm(msg) : true;
+  const winPrompt = (msg, def) => (typeof window !== 'undefined' && typeof window.prompt === 'function') ? window.prompt(msg, def) : null;
 
   const THEMES = [
     { name: '雾蓝藕粉', blue: '#8FB8DE', blueL: '#B8D0E8', blueD: '#76A5D1', blueSoft: 'rgba(143,184,222,.16)', pink: '#E0B5C0', pinkL: '#EED2D9', pinkD: '#D19AA7', pinkSoft: 'rgba(224,181,192,.18)', c1: '#EEF3F9', c2: '#F6F0F4', c3: '#EDF2F8' },
     { name: '天青浅樱', blue: '#9CC3D6', blueL: '#C4DDE7', blueD: '#7EA9BF', blueSoft: 'rgba(156,195,214,.17)', pink: '#E6BFC8', pinkL: '#F2D9DF', pinkD: '#D19DA9', pinkSoft: 'rgba(230,191,200,.18)', c1: '#EEF5F7', c2: '#F7F0F3', c3: '#EDF3F6' },
     { name: '灰蓝豆沙', blue: '#8FA9C0', blueL: '#BCCBD8', blueD: '#728DA6', blueSoft: 'rgba(143,169,192,.16)', pink: '#DBB3AE', pinkL: '#EBD2CE', pinkD: '#C6948E', pinkSoft: 'rgba(219,179,174,.18)', c1: '#EEF1F6', c2: '#F6F1EF', c3: '#EDF0F5' },
     { name: '藕荷烟紫', blue: '#A3B2D4', blueL: '#C9D2E6', blueD: '#8494BC', blueSoft: 'rgba(163,178,212,.16)', pink: '#DDB9CC', pinkL: '#EED6E2', pinkD: '#C296AE', pinkSoft: 'rgba(221,185,204,.18)', c1: '#F1F0F8', c2: '#F7F1F6', c3: '#F0EFF7' },
-    { name: '海盐奶杏', blue: '#93BFC0', blueL: '#BEDADB', blueD: '#75A6A6', blueSoft: 'rgba(147,191,192,.17)', pink: '#DEB9A6', pinkL: '#F0D6C8', pinkD: '#C6937D', pinkSoft: 'rgba(222,185,166,.18)', c1: '#EDF5F5', c2: '#F7F1EC', c3: '#EDF3F3' }
+    { name: '海盐奶杏', blue: '#93BFC0', blueL: '#BEDADB', blueD: '#75A6A6', blueSoft: 'rgba(147,191,192,.17)', pink: '#DEB9A6', pinkL: '#F0D6C8', pinkD: '#C6937D', pinkSoft: 'rgba(222,185,166,.18)', c1: '#EDF5F5', c2: '#F7F1EC', c3: '#EDF3F3' },
+    { name: '薄荷青柠', blue: '#87C7B0', blueL: '#B9E1D2', blueD: '#5FA98E', blueSoft: 'rgba(135,199,176,.17)', pink: '#D6C79A', pinkL: '#EAE1C4', pinkD: '#B7A46A', pinkSoft: 'rgba(214,199,154,.18)', c1: '#EDF6F1', c2: '#F6F4EA', c3: '#EDF4F0' },
+    { name: '暖阳蜜橘', blue: '#E8B48A', blueL: '#F2D4B8', blueD: '#CE9063', blueSoft: 'rgba(232,180,138,.18)', pink: '#D99AA8', pinkL: '#EED0D6', pinkD: '#BC7183', pinkSoft: 'rgba(217,154,168,.18)', c1: '#FBF3EC', c2: '#F8EFF1', c3: '#FAF2EC' },
+    { name: '深海靛蓝', blue: '#7C93C9', blueL: '#ADBDE0', blueD: '#5B74B2', blueSoft: 'rgba(124,147,201,.17)', pink: '#A68FC4', pinkL: '#CDBBDD', pinkD: '#8369A8', pinkSoft: 'rgba(166,143,196,.18)', c1: '#EDF0F8', c2: '#F2EEF8', c3: '#ECF0F7' },
+    { name: '玫瑰豆沙', blue: '#C99AAE', blueL: '#E0BDC9', blueD: '#AC728A', blueSoft: 'rgba(201,154,174,.17)', pink: '#D4A0A0', pinkL: '#EBC9C9', pinkD: '#B87878', pinkSoft: 'rgba(212,160,160,.18)', c1: '#F8F0F2', c2: '#F8EFEF', c3: '#F6EFF2' },
+    { name: '雾松墨绿', blue: '#8FB8A6', blueL: '#BCD4C8', blueD: '#6D9C87', blueSoft: 'rgba(143,184,166,.17)', pink: '#B7B79B', pinkL: '#D6D6BE', pinkD: '#93936F', pinkSoft: 'rgba(183,183,155,.18)', c1: '#EEF4F0', c2: '#F4F4EB', c3: '#EDF3EF' }
   ];
   const FONTS = [
     { name: '现代黑体', v: '"PingFang SC","Microsoft YaHei",system-ui,sans-serif' },
@@ -23,14 +31,15 @@
   ];
   const DEMO_ALBUMS = [
     { name: '城市夜行', c1: '#8FB8DE', c2: '#B8D0E8' }, { name: '海岸线', c1: '#93BFC0', c2: '#BEDADB' },
-    { name: '未完成的夏天', c1: '#E0B5C0', c2: '#EED2D9' }, { name: '凌晨四点', c1: '#A3B2D4', c2: '#C9D2E6' }
+    { name: '未完成的夏天', c1: '#E0B5C0', c2: '#EED2D9' }, { name: '凌晨四点', c1: '#A3B2D4', c2: '#C9D2E6' },
+    { name: 'Midnight Echo', c1: '#7C93C9', c2: '#A68FC4' }, { name: 'Golden Hour', c1: '#E8B48A', c2: '#D99AA8' }
   ];
   const DEMO_LYRICS = ['本地音乐', '每一首歌都留在你的设备', '不上传 不联网', '只在需要响起的时候', '安静地陪伴', '把喜欢的声音收进曲库'];
 
   const state = {
     view: 'library', filter: 'all', grid: false, q: '', sort: 'recent',
-    idx: 0, playing: false, shuffle: false, repeat: true, vol: 70, pos: 0,
-    theme: 0, font: 0, local: [], demo: demoTracks(), playlists: []
+    idx: 0, playing: false, playMode: 'loop', vol: 70, pos: 0,
+    theme: 0, font: 0, local: [], demo: demoTracks(), playlists: [], albums: []
   };
   const audio = new Audio();
   audio.volume = state.vol / 100;
@@ -43,7 +52,10 @@
       { id: 'd3', title: '旧房间', artist: '陈默', album: '海岸线', format: 'MP3', dur: 251, plays: 74, fav: false },
       { id: 'd4', title: '凌晨四点', artist: '纸飞机乐队', album: '凌晨四点', format: 'WAV', dur: 302, plays: 51, fav: true },
       { id: 'd5', title: '未完成的夏天', artist: '玻璃尘埃', album: '未完成的夏天', format: 'FLAC', dur: 186, plays: 143, fav: false },
-      { id: 'd6', title: '失重', artist: '低空飞行', album: '凌晨四点', format: 'MP3', dur: 275, plays: 88, fav: true }
+      { id: 'd6', title: '失重', artist: '低空飞行', album: '凌晨四点', format: 'MP3', dur: 275, plays: 88, fav: true },
+      { id: 'd7', title: 'Midnight Echo', artist: 'The Paper Kites', album: 'Midnight Echo', format: 'MP3', dur: 243, plays: 112, fav: false },
+      { id: 'd8', title: 'Golden Hour', artist: 'JVKE', album: 'Golden Hour', format: 'FLAC', dur: 201, plays: 167, fav: true },
+      { id: 'd9', title: 'Ocean Eyes', artist: 'Billie Eilish', album: 'Midnight Echo', format: 'MP3', dur: 209, plays: 95, fav: false }
     ];
   }
   const all = () => state.local.concat(state.demo);
@@ -62,13 +74,14 @@
   function applyFont() { document.documentElement.style.setProperty('--font', FONTS[state.font].v); }
 
   function savePrefs() {
-    try { localStorage.setItem('lm-prefs', JSON.stringify({ theme: state.theme, font: state.font })); } catch (e) {}
+    try { localStorage.setItem('lm-prefs', JSON.stringify({ theme: state.theme, font: state.font, playMode: state.playMode })); } catch (e) {}
   }
   function loadPrefs() {
     try {
       const p = JSON.parse(localStorage.getItem('lm-settings') || localStorage.getItem('lm-prefs') || '{}');
       if (typeof p.theme === 'number') state.theme = p.theme % THEMES.length;
       if (typeof p.font === 'number') state.font = p.font % FONTS.length;
+      if (C.PLAY_MODES.includes(p.playMode)) state.playMode = p.playMode;
     } catch (e) {}
   }
 
@@ -80,8 +93,12 @@
         Object.assign(t, { url, format: t.format || (t.fileName ? t.fileName.split('.').pop().toUpperCase() : 'MP3'), dur: t.dur || 0, plays: t.plays || 0, fav: !!t.fav });
         return t;
       }).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
-      return Store.getPlaylists();
-    }).then(pls => { if (pls && pls.length) state.playlists = pls; })
+      return Promise.all([Store.getPlaylists(), Store.getAlbums(), Store.getMeta('hiddenAlbums')]);
+    }).then(([pls, albs, hidden]) => {
+      if (pls && pls.length) state.playlists = pls;
+      if (albs && albs.length) state.albums = albs;
+      state.hiddenAlbums = Array.isArray(hidden) ? hidden : [];
+    })
       .catch(() => {}).then(() => render());
   }
 
@@ -99,7 +116,7 @@
   function statCard(icon, v, l, c) { return `<div class="stat glass"><div class="si" style="background:${c}">${icon}</div><div><div class="sv">${v}</div><div class="sl">${l}</div></div></div>`; }
   function renderList(list) {
     if (!list.length) return `<div class="empty"><b>曲库还是空的</b>点击右上角「导入音乐」或把音频文件拖进来<br/>文件只保存在本机，不会上传</div>`;
-    return `<div class="track-head"><div>#</div><div>标题</div><div>艺术家</div><div>专辑</div><div>格式</div><div style="text-align:right">时长</div><div></div></div>` +
+    return `<div class="track-head"><div>#</div><div>标题</div><div>艺术家</div><div>专辑</div><div>格式</div><div style="text-align:right">时长</div><div></div><div></div></div>` +
       list.map((t, i) => {
         const realIdx = all().indexOf(t);
         const active = realIdx === state.idx;
@@ -109,7 +126,8 @@
             <div style="min-width:0"><div class="tt">${esc(t.title)}${t.url ? ' <span class="q-badge">本地</span>' : ''}</div><div class="ts">${esc(t.artist)}</div></div></div>
           <div class="cell">${esc(t.artist)}</div><div class="cell">${esc(t.album || '—')}</div>
           <div><span class="q-badge">${esc(t.format)}</span></div><div class="cell" style="text-align:right">${t.dur ? fmt(t.dur) : '--:--'}</div>
-          <div class="heart ${t.fav ? 'on' : ''}" data-fav="${realIdx}">${t.fav ? '♥' : '♡'}</div></div>`;
+          <div class="heart ${t.fav ? 'on' : ''}" data-fav="${realIdx}">${t.fav ? '♥' : '♡'}</div>
+          <div class="del-btn ${t.url ? '' : 'disabled'}" data-del="${realIdx}" title="删除">${t.url ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>' : ''}</div></div>`;
       }).join('');
   }
   function renderContent() {
@@ -121,7 +139,9 @@
         : `<div class="empty"><b>还没有歌单</b>导入本地音乐后可在曲库中管理</div>`;
     } else if (state.grid || (state.view === 'library' && state.filter === 'albums')) {
       const albs = dedupAlbums();
-      body = `<div class="grid">${albs.map(a => `<div class="card" data-album="${esc(a.name)}"><div class="art" style="background:linear-gradient(135deg,${a.c1},${a.c2})"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div><div class="ct">${esc(a.name)}</div><div class="cs">${esc(a.artist)}</div></div>`).join('')}</div>`;
+      const cnt = name => all().filter(t => (t.album || '未归类') === name).length;
+      body = `<div class="album-bar"><button class="album-new" data-newalbum>＋ 新建专辑</button><span class="album-tip">共 ${albs.length} 张专辑</span></div>` +
+        `<div class="grid">${albs.map(a => `<div class="card album-card" data-album="${esc(a.name)}"><div class="del-album" data-delalbum="${esc(a.name)}" title="删除专辑"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></div><div class="art" style="background:linear-gradient(135deg,${a.c1},${a.c2})"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div><div class="ct">${esc(a.name)}</div><div class="cs">${esc(a.artist)} · ${cnt(a.name)} 首${a.custom ? ' · 自建' : ''}</div></div>`).join('')}</div>`;
     } else body = renderList(list);
     const totalSec = all().reduce((s, t) => s + (t.dur || 0), 0);
     $('content').innerHTML = `
@@ -141,8 +161,15 @@
     const sel = $('sort'); if (sel) { sel.value = state.sort; sel.onchange = e => { state.sort = e.target.value; renderContent(); }; }
   }
   function dedupAlbums() {
+    const hidden = state.hiddenAlbums || [];
     const map = new Map();
-    all().forEach(t => { const n = t.album || '未归类'; if (!map.has(n)) map.set(n, { name: n, artist: t.artist || '', c1: '#8FB8DE', c2: '#E0B5C0' }); });
+    const add = a => { if (a && a.name && !hidden.includes(a.name)) map.set(a.name, Object.assign({}, a)); };
+    DEMO_ALBUMS.forEach(add);
+    (state.albums || []).forEach(add);
+    all().forEach(t => {
+      const n = t.album || '未归类';
+      if (!map.has(n)) add({ name: n, artist: t.artist || '', c1: '#8FB8DE', c2: '#E0B5C0' });
+    });
     return Array.from(map.values());
   }
 
@@ -161,8 +188,15 @@
     $('curTime').textContent = fmt(state.pos); $('durTime').textContent = dur ? fmt(dur) : '--:--';
     const pct = dur ? state.pos / dur * 100 : 0;
     $('progress').value = pct; $('progress').style.setProperty('--pct', pct + '%');
-    $('volume').style.setProperty('--pct', state.vol + '%'); audio.volume = state.vol / 100;
-    const order = (state.shuffle ? shuffleOrder(list.length, state.idx) : [state.idx, state.idx + 1, state.idx + 2].filter(i => i < list.length)).slice(0, 5);
+    const volEl = $('volume'); if (volEl) { volEl.value = state.vol; volEl.style.setProperty('--pct', state.vol + '%'); }
+    audio.volume = state.vol / 100;
+    if ($('modeLabel')) {
+      $('modeLabel').textContent = C.PLAY_MODE_LABELS[state.playMode];
+      $('modeIcon').textContent = ({ order: '→', loop: '↻', single: '①', shuffle: '⤨' })[state.playMode] || '↻';
+      $('shuffle').classList.toggle('on', state.playMode !== 'order');
+      $('repeat').classList.toggle('on', state.playMode === 'single');
+    }
+    const order = (state.playMode === 'shuffle' ? shuffleOrder(list.length, state.idx) : [state.idx, state.idx + 1, state.idx + 2].filter(i => i < list.length)).slice(0, 5);
     $('queueList').innerHTML = order.map(i => { const q = list[i]; return q ? `<div class="qrow ${i === state.idx ? 'on' : ''}" data-q="${i}"><span class="qn">${i + 1}</span><span class="qt">${esc(q.title)}</span><span class="qd">${q.dur ? fmt(q.dur) : '--:--'}</span></div>` : ''; }).join('');
   }
   function shuffleOrder(n, cur) { const r = [cur]; const rest = Array.from({ length: n }, (_, i) => i).filter(i => i !== cur); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } return r.concat(rest); }
@@ -192,8 +226,23 @@
   }
   function pause() { audio.pause(); stopSim(); state.playing = false; renderPlayer(); }
   function toggle() { state.playing ? pause() : play(); }
-  function next() { const n = all().length; if (!n) return; const i = state.shuffle ? Math.floor(Math.random() * n) : (state.idx + 1) % n; state.pos = 0; play(i); renderContent(); }
-  function prev() { const n = all().length; if (!n) return; const i = state.shuffle ? Math.floor(Math.random() * n) : (state.idx - 1 + n) % n; state.pos = 0; play(i); renderContent(); }
+  function next() {
+    const n = all().length; if (!n) return;
+    const i = C.nextIndex(state.playMode, state.idx, n);
+    if (i < 0) { pause(); toast('列表已播放完毕'); return; }
+    state.pos = 0; play(i); renderContent();
+  }
+  function prev() {
+    const n = all().length; if (!n) return;
+    const i = C.prevIndex(state.playMode, state.idx, n);
+    state.pos = 0; play(i); renderContent();
+  }
+  function cycleMode() {
+    const modes = C.PLAY_MODES;
+    state.playMode = modes[(modes.indexOf(state.playMode) + 1) % modes.length];
+    renderPlayer(); savePrefs();
+    toast('播放方式：' + C.PLAY_MODE_LABELS[state.playMode]);
+  }
 
   // 本地导入：解析元数据 + 音频 Blob 存 IndexedDB
   function importFiles(files) {
@@ -233,6 +282,56 @@
     if (t.url) Store.putTrack(t).catch(() => {});
     render(); toast(t.fav ? '已加入我喜欢的' : '已取消喜欢');
   }
+
+  // 删除曲目：仅能删本地导入的曲目；同步清理歌单引用，正在播放则切到下一首。
+  function deleteTrack(i) {
+    const t = all()[i];
+    if (!t) return Promise.resolve(0);
+    if (!t.url) { toast('示例曲目不能删除'); return Promise.resolve(0); }
+    return Promise.resolve()
+      .then(() => { if (t.url) URL.revokeObjectURL(t.url); return Store.deleteTrack(t.id); })
+      .then(() => {
+        const pos = state.local.indexOf(t);
+        if (pos >= 0) state.local.splice(pos, 1);
+        state.playlists.forEach(p => { p.trackIds = (p.trackIds || []).filter(id => id !== t.id); Store.putPlaylist(p).catch(() => {}); });
+        if (state.idx >= all().length) state.idx = Math.max(0, all().length - 1);
+        if (!all().length) { pause(); state.idx = 0; }
+        render(); toast('已删除：' + t.title);
+        return 1;
+      }).catch(() => { toast('删除失败'); return 0; });
+  }
+
+  function createAlbum(name) {
+    name = String(name || '').trim();
+    if (!name) { toast('请输入专辑名称'); return Promise.resolve(null); }
+    if (dedupAlbums().some(a => a.name === name)) { toast('已存在同名专辑'); return Promise.resolve(null); }
+    const album = { id: C.uniqueId('alb'), name, artist: '自建专辑',
+      c1: '#8FB8DE', c2: '#E0B5C0', custom: true, addedAt: Date.now() };
+    state.albums.push(album);
+    const hidden = (state.hiddenAlbums || []).filter(n => n !== name);
+    state.hiddenAlbums = hidden;
+    return Promise.all([Store.putAlbum(album), Store.setMeta('hiddenAlbums', hidden)])
+      .then(() => { render(); toast('已创建专辑：' + name); return album; })
+      .catch(() => { toast('创建失败'); return null; });
+  }
+
+  // 删除专辑：自建专辑直接移除；内置/自动生成的专辑加入隐藏列表。
+  function deleteAlbum(name) {
+    if (!name) return Promise.resolve(0);
+    const custom = (state.albums || []).find(a => a.name === name);
+    const jobs = [];
+    if (custom) {
+      state.albums = state.albums.filter(a => a.name !== name);
+      jobs.push(Store.deleteAlbum(custom.id));
+    }
+    const hidden = Array.from(new Set((state.hiddenAlbums || []).concat([name])));
+    state.hiddenAlbums = hidden;
+    jobs.push(Store.setMeta('hiddenAlbums', hidden));
+    return Promise.all(jobs)
+      .then(() => { render(); toast('已删除专辑：' + name); return 1; })
+      .catch(() => { toast('删除失败'); return 0; });
+  }
+
   function openPlayer() { $('dock').classList.add('show'); }
   function closePlayer() { $('dock').classList.remove('show'); }
 
@@ -243,14 +342,17 @@
   $('mini').onclick = openPlayer;
   $('themeBtn').onclick = () => { state.theme = (state.theme + 1) % THEMES.length; applyTheme(); savePrefs(); toast('配色：' + THEMES[state.theme].name); };
   $('fontBtn').onclick = () => { state.font = (state.font + 1) % FONTS.length; applyFont(); savePrefs(); toast('字体：' + FONTS[state.font].name); };
-  $('shuffle').onclick = () => { state.shuffle = !state.shuffle; $('shuffle').classList.toggle('on', state.shuffle); };
-  $('repeat').onclick = () => { state.repeat = !state.repeat; $('repeat').classList.toggle('on', state.repeat); };
+  $('shuffle').onclick = cycleMode;
+  $('repeat').onclick = () => { state.playMode = state.playMode === 'single' ? 'loop' : 'single'; renderPlayer(); savePrefs(); toast('播放方式：' + C.PLAY_MODE_LABELS[state.playMode]); };
   $('search').oninput = e => { state.q = e.target.value; renderContent(); };
   $('volume').oninput = e => { state.vol = +e.target.value; renderPlayer(); };
   $('progress').oninput = e => { const pct = +e.target.value, t = all()[state.idx]; state.pos = pct / 100 * (t && t.dur ? t.dur : 0); if (t && t.url) audio.currentTime = state.pos; $('curTime').textContent = fmt(state.pos); e.target.style.setProperty('--pct', pct + '%'); };
   $('file').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
   audio.addEventListener('timeupdate', () => { const t = all()[state.idx]; if (t && t.url && state.playing) { state.pos = audio.currentTime; renderPlayer(); } });
-  audio.addEventListener('ended', () => state.repeat ? play(state.idx) : next());
+  audio.addEventListener('ended', () => {
+    if (state.playMode === 'single') { state.pos = 0; play(state.idx); return; }
+    next();
+  });
 
   document.addEventListener('click', e => {
     const nav = e.target.closest('[data-nav]'); if (nav) { state.view = nav.dataset.nav; state.filter = 'all'; render(); return; }
@@ -258,7 +360,10 @@
     if (e.target.closest('[data-action="openplayer"]')) { openPlayer(); return; }
     const chip = e.target.closest('[data-filter]'); if (chip) { state.filter = chip.dataset.filter; renderContent(); return; }
     const mode = e.target.closest('[data-mode]'); if (mode) { state.grid = mode.dataset.mode === 'grid'; renderContent(); return; }
-    const fav = e.target.closest('[data-fav]'); if (fav) { toggleFav(+fav.dataset.fav); return; }
+    const fav = e.target.closest('[data-fav]'); if (fav) { e.stopPropagation(); toggleFav(+fav.dataset.fav); return; }
+    const delAlbum = e.target.closest('[data-delalbum]'); if (delAlbum) { e.stopPropagation(); const n = delAlbum.dataset.delalbum; if (winConfirm('确定删除专辑「' + n + '」吗？曲目本身不会删除。')) deleteAlbum(n); return; }
+    if (e.target.closest('[data-newalbum]')) { const n = winPrompt('输入新专辑名称：', ''); if (n) createAlbum(n); return; }
+    const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); const i = +del.dataset.del; const t = all()[i]; if (t && t.url && winConfirm('确定删除「' + t.title + '」吗？此操作不可恢复。')) deleteTrack(i); return; }
     const q = e.target.closest('[data-q]'); if (q) { play(+q.dataset.q); renderContent(); return; }
     const track = e.target.closest('[data-play]'); if (track) { const i = +track.dataset.play; if (i === state.idx) toggle(); else play(i); renderContent(); return; }
   });
@@ -290,6 +395,6 @@
   window.__app = {
     state, THEMES, FONTS, all, tracks, render, play, pause, toggle, next, prev,
     importFiles, toggleFav, applyTheme, applyFont, openPlayer, closePlayer, doInstall,
-    loadLibrary, grad
+    loadLibrary, grad, deleteTrack, createAlbum, deleteAlbum, dedupAlbums, cycleMode
   };
 })();
