@@ -28,7 +28,10 @@
     { name: '暖阳蜜橘', blue: '#E8B48A', blueL: '#F2D4B8', blueD: '#CE9063', blueSoft: 'rgba(232,180,138,.18)', pink: '#D99AA8', pinkL: '#EED0D6', pinkD: '#BC7183', pinkSoft: 'rgba(217,154,168,.18)', c1: '#FBF3EC', c2: '#F8EFF1', c3: '#FAF2EC' },
     { name: '深海靛蓝', blue: '#7C93C9', blueL: '#ADBDE0', blueD: '#5B74B2', blueSoft: 'rgba(124,147,201,.17)', pink: '#A68FC4', pinkL: '#CDBBDD', pinkD: '#8369A8', pinkSoft: 'rgba(166,143,196,.18)', c1: '#EDF0F8', c2: '#F2EEF8', c3: '#ECF0F7' },
     { name: '玫瑰豆沙', blue: '#C99AAE', blueL: '#E0BDC9', blueD: '#AC728A', blueSoft: 'rgba(201,154,174,.17)', pink: '#D4A0A0', pinkL: '#EBC9C9', pinkD: '#B87878', pinkSoft: 'rgba(212,160,160,.18)', c1: '#F8F0F2', c2: '#F8EFEF', c3: '#F6EFF2' },
-    { name: '雾松墨绿', blue: '#8FB8A6', blueL: '#BCD4C8', blueD: '#6D9C87', blueSoft: 'rgba(143,184,166,.17)', pink: '#B7B79B', pinkL: '#D6D6BE', pinkD: '#93936F', pinkSoft: 'rgba(183,183,155,.18)', c1: '#EEF4F0', c2: '#F4F4EB', c3: '#EDF3EF' }
+    { name: '雾松墨绿', blue: '#8FB8A6', blueL: '#BCD4C8', blueD: '#6D9C87', blueSoft: 'rgba(143,184,166,.17)', pink: '#B7B79B', pinkL: '#D6D6BE', pinkD: '#93936F', pinkSoft: 'rgba(183,183,155,.18)', c1: '#EEF4F0', c2: '#F4F4EB', c3: '#EDF3EF' },
+    // 特色配色：水墨为纸白+墨色枯笔，星空为深色玻璃 + 星尘
+    { key: 'ink', name: '黑白水墨', blue: '#6E7683', blueL: '#AEB4BD', blueD: '#4C5460', blueSoft: 'rgba(88,96,110,.14)', pink: '#C3B9A6', pinkL: '#DCD5C7', pinkD: '#A39781', pinkSoft: 'rgba(195,185,166,.20)', c1: '#F6F5F1', c2: '#EFEEE8', c3: '#F4F3ED' },
+    { key: 'star', name: '星空璀璨', blue: '#7C9BF5', blueL: '#AFC2FB', blueD: '#5B7BE0', blueSoft: 'rgba(124,155,245,.26)', pink: '#C08BF0', pinkL: '#D9B8F7', pinkD: '#9C63D8', pinkSoft: 'rgba(192,139,240,.24)', c1: '#141a36', c2: '#1d1546', c3: '#0d1124', dark: true }
   ];
   const FONTS = [
     { name: '现代黑体', v: '"PingFang SC","Microsoft YaHei",system-ui,sans-serif' },
@@ -55,10 +58,69 @@
     { name: '花间', glyph: '花', motif: 'bloom' },
     { name: '极简', glyph: '李', motif: 'mono' }
   ];
+
+  // ===== 个性图标库：每种个性一套 SVG（封面徽标 / 播放 / 暂停 / 上一首 / 下一首）=====
+  // 全部内联矢量，无外链、无字体依赖，完全离线；颜色用 currentColor 跟随主题。
+  const PICONS = {
+    ink: {
+      emblem: '<path d="M10 17.2V7.8c0-.5.3-.9.8-1l5-1.1c.6-.1 1.1.3 1.1.9v8.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="17.5" r="2"/><circle cx="14.9" cy="15.9" r="2"/>',
+      play: '<path d="M8.8 4.6c0-.7.8-1.1 1.4-.7l9.4 6.5c.5.3.5 1.1 0 1.4L10.2 18.3c-.6.4-1.4 0-1.4-.7V4.6z"/>',
+      pause: '<path d="M8.6 5.6h1.2v12.8H8.6zM14.2 5.6h1.2v12.8h-1.2z"/>',
+      prev: '<path d="M7.3 6.2v11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.4 7.5c0-.7-.8-1.1-1.4-.7L10.6 11.5c-.5.3-.5 1.1 0 1.4l6.4 4.7c.6.4 1.4 0 1.4-.7V7.5z"/>',
+      next: '<path d="M16.7 6.2v11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5.6 7.5c0-.7.8-1.1 1.4-.7l6.4 4.7c.5.3.5 1.1 0 1.4l-6.4 4.7c-.6.4-1.4 0-1.4-.7V7.5z"/>'
+    },
+    flame: {
+      emblem: '<path d="M12 2.8c2.9 3 4.9 5.3 4.9 8.1a4.9 4.9 0 0 1-9.8 0c0-1.4.6-2.6 1.5-3.8.4.9 1 1.4 1.7 1.4.5 0 .9-.2 1.3-.5-.5-1.8-.3-3.6.4-5.2z"/>',
+      play: '<path d="M9 4.9c0-1 1.1-1.6 1.9-1.1l8.6 7.1c.6.5.6 1.4 0 1.9L10.9 20c-.8.5-1.9-.1-1.9-1.1V4.9z"/>',
+      pause: '<rect x="7.8" y="4.6" width="3.2" height="14.8" rx="1.6"/><rect x="13" y="4.6" width="3.2" height="14.8" rx="1.6"/>',
+      prev: '<path d="M15.5 5.5L8 12l7.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+      next: '<path d="M8.5 5.5L16 12l-7.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    },
+    star: {
+      emblem: '<path d="M11.4 2.6c.6 4.2 3.2 6.8 7.4 7.4-4.2.6-6.8 3.2-7.4 7.4-.6-4.2-3.2-6.8-7.4-7.4 4.2-.6 6.8-3.2 7.4-7.4z"/><circle cx="18" cy="18" r="1.7"/>',
+      play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+      pause: '<path d="M8.4 5h2.2v14H8.4zM13.4 5h2.2v14h-2.2z"/>',
+      prev: '<path d="M15.8 5.2L8.6 12l7.2 6.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/>',
+      next: '<path d="M8.2 5.2L15.4 12l-7.2 6.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/>'
+    },
+    beat: {
+      emblem: '<path d="M6 10.5h2.4v9H6zM10.8 6h2.4v13.5h-2.4zM15.6 9h2.4v10.5h-2.4z"/>',
+      play: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 8l6 4-6 4z"/>',
+      pause: '<path d="M8 5.4h1.7v13.2H8zM11.2 7.6h1.7v8.8h-1.7zM14.4 5.4h1.7v13.2h-1.7z"/>',
+      prev: '<path d="M6.4 6v12M18 6l-8 6 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+      next: '<path d="M17.6 6v12M6 6l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+    },
+    bloom: {
+      emblem: '<circle cx="12" cy="7.2" r="3.1"/><circle cx="16.4" cy="10.4" r="3.1"/><circle cx="14.7" cy="15.4" r="3.1"/><circle cx="9.3" cy="15.4" r="3.1"/><circle cx="7.6" cy="10.4" r="3.1"/><circle cx="12" cy="11.8" r="2.1" fill="#fff" fill-opacity=".9"/>',
+      play: '<path d="M9 5.6c0-1 1.1-1.5 1.9-1L19 11c.7.5.7 1.5 0 2l-8.1 6.4c-.8.5-1.9 0-1.9-1V5.6z"/>',
+      pause: '<circle cx="9.4" cy="12" r="2.3"/><circle cx="14.6" cy="12" r="2.3"/>',
+      prev: '<path d="M14.8 6.6c.6-.7 1.7-.2 1.7.7v9.4c0 .9-1.1 1.4-1.7.7l-6-4.7a.9.9 0 0 1 0-1.4z"/><circle cx="7.4" cy="12" r="1.6"/>',
+      next: '<path d="M9.2 6.6c-.6-.7-1.7-.2-1.7.7v9.4c0 .9 1.1 1.4 1.7.7l6-4.7a.9.9 0 0 0 0-1.4z"/><circle cx="16.6" cy="12" r="1.6"/>'
+    },
+    mono: {
+      emblem: '<path d="M10.4 17.2V7.6c0-.4.3-.7.6-.8l5.4-1.2c.5-.1.9.2.9.7v8.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8.6" cy="17.4" r="1.9" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="15.6" cy="15.9" r="1.9" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+      play: '<path d="M9 5.5v13l9.5-6.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+      pause: '<rect x="8.2" y="5.2" width="2.2" height="13.6" rx="1.1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="13.6" y="5.2" width="2.2" height="13.6" rx="1.1" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+      prev: '<path d="M7.6 6.2v11.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M18 6.6l-7.4 5.4L18 17.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+      next: '<path d="M16.4 6.2v11.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6 6.6l7.4 5.4L6 17.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+    }
+  };
+  const BASE_ICON = {
+    loop: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+  };
+  function personaSet() { return PICONS[(PERSONAS[state.persona] || PERSONAS[0]).motif] || PICONS.ink; }
+  // 统一生成内联 SVG，保证图标、颜色、尺寸一致
+  function svgIcon(key, size) {
+    const set = personaSet();
+    const body = (set && set[key]) || BASE_ICON[key] || '';
+    const s = size || 16;
+    return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${body}</svg>`;
+  }
   const state = {
     view: 'library', filter: 'all', grid: false, q: '', sort: 'recent',
     idx: 0, playing: false, playMode: 'loop', vol: 70, pos: 0,
     theme: 0, font: 0, colorMode: 'theme', persona: 0,
+    albumOpen: null, scope: null,
     local: [], demo: demoTracks(), playlists: [], albums: []
   };
   const audio = new Audio();
@@ -219,10 +281,27 @@
     vizStart(!!t.url);
   }
 
+  // 把主题色往深色方向压一档，供玻璃描字用（老浏览器不支持 color-mix 也能吃上）
+  function deepen(hex, target, ratio) {
+    const m = String(hex || '').match(/^#?([0-9a-f]{6})$/i);
+    if (!m) return hex;
+    const n = parseInt(m[1], 16), tr = parseInt(String(target || '#2b3140').slice(1), 16);
+    const ch = s => {
+      const a = (n >> s) & 255, b = (tr >> s) & 255;
+      return Math.round(a * (1 - ratio) + b * ratio);
+    };
+    return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+  }
+
   function applyTheme() {
     const t = THEMES[state.theme], s = document.documentElement.style;
     const map = { '--blue': t.blue, '--blue-l': t.blueL, '--blue-d': t.blueD, '--blue-soft': t.blueSoft, '--pink': t.pink, '--pink-l': t.pinkL, '--pink-d': t.pinkD, '--pink-soft': t.pinkSoft, '--c1': t.c1, '--c2': t.c2, '--c3': t.c3 };
     for (const k in map) s.setProperty(k, map[k]);
+    s.setProperty('--blue-dd', deepen(t.blueD, '#2b3140', t.dark ? 0 : 0.42));
+    s.setProperty('--pink-dd', deepen(t.pinkD, '#372b33', t.dark ? 0 : 0.42));
+    // 主题标识写入根节点，供 CSS 做特色配色（水墨纸纹 / 星空深色玻璃 / 个性图标形状）
+    rootData('theme', t.key || ('theme' + state.theme));
+    rootClass('dark-theme', !!t.dark);
     rootClass('emotion', state.colorMode === 'emotion');
   }
   function applyFont() { document.documentElement.style.setProperty('--font', FONTS[state.font].v); }
@@ -230,6 +309,23 @@
   // ===== 情绪配色：静默时缓慢流动，播放时随低频能量/频谱中心实时渐变（低饱和） =====
   function setMoodVars(h1, h2) {
     const s = document.documentElement.style;
+    const dark = !!(THEMES[state.theme] || {}).dark; // 深色主题下情绪渐变要压暗底色，避免闪白
+    if (dark) {
+      s.setProperty('--blue', `hsl(${h1} 62% 68%)`);
+      s.setProperty('--blue-l', `hsl(${h1} 64% 78%)`);
+      s.setProperty('--blue-d', `hsl(${h1} 58% 56%)`);
+      s.setProperty('--blue-soft', `hsla(${h1} 62% 68% / .26)`);
+      s.setProperty('--pink', `hsl(${h2} 60% 72%)`);
+      s.setProperty('--pink-l', `hsl(${h2} 62% 82%)`);
+      s.setProperty('--pink-d', `hsl(${h2} 56% 60%)`);
+      s.setProperty('--pink-soft', `hsla(${h2} 60% 72% / .26)`);
+      s.setProperty('--blue-dd', `hsl(${h1} 56% 58%)`);
+      s.setProperty('--pink-dd', `hsl(${h2} 54% 60%)`);
+      s.setProperty('--c1', `hsl(${h1} 34% 10%)`);
+      s.setProperty('--c2', `hsl(${h2} 30% 12%)`);
+      s.setProperty('--c3', `hsl(${h1} 32% 8%)`);
+      return;
+    }
     s.setProperty('--blue', `hsl(${h1} 46% 74%)`);
     s.setProperty('--blue-l', `hsl(${h1} 50% 84%)`);
     s.setProperty('--blue-d', `hsl(${h1} 44% 62%)`);
@@ -238,6 +334,8 @@
     s.setProperty('--pink-l', `hsl(${h2} 52% 87%)`);
     s.setProperty('--pink-d', `hsl(${h2} 46% 66%)`);
     s.setProperty('--pink-soft', `hsla(${h2} 50% 78% / .18)`);
+    s.setProperty('--blue-dd', `hsl(${h1} 40% 46%)`);
+    s.setProperty('--pink-dd', `hsl(${h2} 38% 46%)`);
     s.setProperty('--c1', `hsl(${h1} 38% 96%)`);
     s.setProperty('--c2', `hsl(${h2} 38% 96%)`);
     s.setProperty('--c3', `hsl(${h1} 34% 96%)`);
@@ -278,12 +376,25 @@
     const mb = $('moodBtn'); if (mb) mb.classList.toggle('on', state.colorMode === 'emotion');
   }
 
-  // ===== 个性（logo 字形 + 视觉母题），点击循环切换 =====
+  // ===== 个性（logo 字形 + 图标库 + 视觉母题），点击循环切换 =====
+  let paintedPersona = -1;
+  // 更换个性后统一重绘：封面徽标、播放/暂停、切歌图标
+  function paintIcons(force) {
+    if (!force && paintedPersona === state.persona) return;
+    const dockCover = $('dockCover'); if (dockCover) dockCover.innerHTML = svgIcon('emblem', 70);
+    const miniCover = $('miniCover'); if (miniCover) miniCover.innerHTML = svgIcon('emblem', 14);
+    const prevB = $('prev'); if (prevB) prevB.innerHTML = svgIcon('prev', 16);
+    const nextB = $('next'); if (nextB) nextB.innerHTML = svgIcon('next', 16);
+    const repB = $('repeat'); if (repB) repB.innerHTML = svgIcon('loop', 15);
+    paintedPersona = state.persona;
+  }
   function applyPersona() {
     const p = PERSONAS[state.persona] || PERSONAS[0];
     rootData('persona', p.motif);
     try { const l = document.querySelector('.logo'); if (l) l.textContent = p.glyph; } catch (e) {}
     const pb = $('personaBtn'); if (pb) { if (typeof pb.setAttribute === 'function') pb.setAttribute('title', '切换个性 · ' + p.name); else pb.title = '切换个性 · ' + p.name; }
+    paintIcons(true);
+    render();
   }
 
   function savePrefs() {
@@ -340,7 +451,7 @@
         const active = realIdx === state.idx;
         return `<div class="track ${active ? 'active' : ''}" data-play="${realIdx}">
           <div class="tidx">${active && state.playing ? '▶' : String(i + 1).padStart(2, '0')}</div>
-          <div class="tmain"><div class="cover" style="background:${coverFor(t)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+          <div class="tmain"><div class="cover" style="background:${coverFor(t)}">${svgIcon('emblem', 15)}</div>
             <div style="min-width:0"><div class="tt">${esc(t.title)}${t.url ? ' <span class="q-badge">本地</span>' : ''}</div><div class="ts">${esc(t.artist)}</div></div></div>
           <div class="cell">${esc(t.artist)}</div><div class="cell">${esc(albumName(t.album) || '—')}</div>
           <div><span class="q-badge">${esc(t.format)}</span></div><div class="cell" style="text-align:right">${t.dur ? fmt(t.dur) : '--:--'}</div>
@@ -348,18 +459,49 @@
           <div class="del-btn ${t.url ? '' : 'disabled'}" data-del="${realIdx}" title="删除">${t.url ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>' : ''}</div></div>`;
       }).join('');
   }
+  // 专辑下所有曲目（按改名映射匹配，改名后依然归位）
+  function albumTracks(name) { return all().filter(t => albumName(t.album || '未归类') === name); }
+
+  // 专辑详情页：封面 + 播放全部 + 曲目列表（曲目点击即在该专辑范围内播放）
+  function renderAlbumView(name) {
+    const th = THEMES[state.theme] || THEMES[0];
+    const a = dedupAlbums().find(x => x.name === name) || { name, artist: '', c1: th.blue, c2: th.pink };
+    const list = albumTracks(name);
+    const totalSec = list.reduce((s, t) => s + (t.dur || 0), 0);
+    $('content').innerHTML = `
+      <div class="album-hero glass">
+        <div class="ah-art" style="background:linear-gradient(135deg,${a.c1},${a.c2})">${svgIcon('emblem', 44)}</div>
+        <div class="ah-body">
+          <div class="ah-kicker">专辑</div>
+          <div class="ah-name glass-text">${esc(name)}</div>
+          <div class="ah-meta">${esc(a.artist || '本地专辑')} · ${list.length} 首${totalSec ? ' · ' + Math.round(totalSec / 60) + ' 分钟' : ''}</div>
+          <div class="ah-acts">
+            <button class="ah-play" data-playalbum="1">${svgIcon('play', 13)}<span>播放全部</span></button>
+            <button class="ah-back" data-backalbum="1">← 返回专辑</button>
+          </div>
+        </div>
+      </div>
+      <div class="section glass">
+        <div class="sec-head"><h2 class="glass-text">曲目列表</h2><span class="more">共 ${list.length} 首</span></div>
+        ${list.length ? renderList(list) : '<div class="empty"><b>这张专辑还是空的</b>导入音乐时文件名写成「艺术家 - 标题」可自动归类</div>'}
+      </div>`;
+    $('viewTitle').textContent = name;
+    $('viewSub').textContent = '专辑 · ' + list.length + ' 首';
+  }
+
   function renderContent() {
+    if (state.albumOpen) { renderAlbumView(state.albumOpen); return; }
     const list = tracks();
     let body = '';
     if (state.view === 'playlists') {
       body = state.playlists.length
-        ? `<div class="plist">${state.playlists.map(p => `<div class="pl" data-pl="${p.id}"><div class="pa" style="background:linear-gradient(135deg,${p.c1},${p.c2})"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div><div><div class="pn">${esc(p.name)}</div><div class="pd">${esc(p.desc || '')} · ${(p.trackIds || []).length} 首</div></div></div>`).join('')}</div>`
+        ? `<div class="plist">${state.playlists.map(p => `<div class="pl" data-pl="${p.id}"><div class="pa" style="background:linear-gradient(135deg,${p.c1},${p.c2})">${svgIcon('emblem', 22)}</div><div><div class="pn">${esc(p.name)}</div><div class="pd">${esc(p.desc || '')} · ${(p.trackIds || []).length} 首</div></div></div>`).join('')}</div>`
         : `<div class="empty"><b>还没有歌单</b>导入本地音乐后可在曲库中管理</div>`;
     } else if (state.grid || (state.view === 'library' && state.filter === 'albums')) {
       const albs = dedupAlbums();
-      const cnt = name => all().filter(t => albumName(t.album || '未归类') === name).length;
-      body = `<div class="album-bar"><button class="album-new" data-newalbum>＋ 新建专辑</button><span class="album-tip">共 ${albs.length} 张专辑</span></div>` +
-        `<div class="grid">${albs.map(a => `<div class="card album-card" data-album="${esc(a.name)}"><div class="alb-acts"><div class="edit-album" data-renamealbum="${esc(a.name)}" title="重命名专辑"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L20 8l-4-4L4 16v4zM14 6l4 4"/></svg></div><div class="del-album" data-delalbum="${esc(a.name)}" title="删除专辑"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div><div class="art" style="background:linear-gradient(135deg,${a.c1},${a.c2})"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div><div class="ct">${esc(a.name)}</div><div class="cs">${esc(a.artist)} · ${cnt(a.name)} 首${a.custom ? ' · 自建' : ''}</div></div>`).join('')}</div>`;
+      const cnt = name => albumTracks(name).length;
+      body = `<div class="album-bar"><button class="album-new" data-newalbum>＋ 新建专辑</button><span class="album-tip">共 ${albs.length} 张专辑 · 点开可播放</span></div>` +
+        `<div class="grid">${albs.map(a => `<div class="card album-card" data-album="${esc(a.name)}"><div class="alb-acts"><div class="edit-album" data-renamealbum="${esc(a.name)}" title="重命名专辑"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L20 8l-4-4L4 16v4zM14 6l4 4"/></svg></div><div class="del-album" data-delalbum="${esc(a.name)}" title="删除专辑"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div><div class="art" style="background:linear-gradient(135deg,${a.c1},${a.c2})">${svgIcon('emblem', 34)}</div><div class="ct glass-text">${esc(a.name)}</div><div class="cs">${esc(a.artist)} · ${cnt(a.name)} 首${a.custom ? ' · 自建' : ''}</div><div class="c-open">${svgIcon('play', 11)}</div></div>`).join('')}</div>`;
     } else body = renderList(list);
     const totalSec = all().reduce((s, t) => s + (t.dur || 0), 0);
     $('content').innerHTML = `
@@ -370,7 +512,7 @@
         ${statCard('◷', Math.round(totalSec / 60) + '′', '总时长', 'linear-gradient(135deg,var(--blue),var(--pink))')}
       </div>
       <div class="section glass">
-        <div class="sec-head"><h2>${state.view === 'favorites' ? '我喜欢的' : state.view === 'playlists' ? '我的歌单' : '本地曲库'}</h2><span class="more">共 ${list.length} 项</span></div>
+        <div class="sec-head"><h2 class="glass-text">${state.view === 'favorites' ? '我喜欢的' : state.view === 'playlists' ? '我的歌单' : '本地曲库'}</h2><span class="more">共 ${list.length} 项</span></div>
         ${state.view === 'playlists' ? '' : `<div class="chips">${[['all', '全部'], ['recent', '最近常听'], ['lossless', '无损'], ['chinese', '华语'], ['albums', '专辑']].map(([id, n]) => `<div class="chip ${state.filter === id ? 'active' : ''}" data-filter="${id}">${n}</div>`).join('')}</div>`}
         ${state.view === 'playlists' ? '' : `<div class="toolbar"><div class="seg"><button class="${!state.grid ? 'active' : ''}" data-mode="list">歌曲</button><button class="${state.grid ? 'active' : ''}" data-mode="grid">专辑</button></div><div class="spacer"></div>
           <select id="sort"><option value="recent">最近添加</option><option value="plays">按播放次数</option><option value="title">按标题</option><option value="dur">按时长</option></select></div>`}
@@ -421,20 +563,24 @@
       $('shuffle').classList.toggle('on', state.playMode !== 'order');
       $('repeat').classList.toggle('on', state.playMode === 'single');
     }
-    const order = (state.playMode === 'shuffle' ? shuffleOrder(list.length, state.idx) : [state.idx, state.idx + 1, state.idx + 2].filter(i => i < list.length)).slice(0, 5);
-    $('queueList').innerHTML = order.map(i => { const q = list[i]; return q ? `<div class="qrow ${i === state.idx ? 'on' : ''}" data-q="${i}"><span class="qn">${i + 1}</span><span class="qt">${esc(q.title)}</span><span class="qd">${q.dur ? fmt(q.dur) : '--:--'}</span></div>` : ''; }).join('');
+    const orderAll = playOrder();
+    const posIn = Math.max(0, orderAll.indexOf(state.idx));
+    const order = (state.playMode === 'shuffle' ? shuffleOrder(orderAll.length, posIn) : orderAll.slice(posIn, posIn + 5)).slice(0, 5);
+    $('queueList').innerHTML = order.map((gi, k) => { const q = list[gi]; return q ? `<div class="qrow ${gi === state.idx ? 'on' : ''}" data-q="${gi}"><span class="qn">${k + 1}</span><span class="qt">${esc(q.title)}</span><span class="qd">${q.dur ? fmt(q.dur) : '--:--'}</span></div>` : ''; }).join('');
   }
   function shuffleOrder(n, cur) { const r = [cur]; const rest = Array.from({ length: n }, (_, i) => i).filter(i => i !== cur); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } return r.concat(rest); }
-  function playIcon(s) { const w = s || 22; return `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`; }
-  function pauseIcon() { return `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>`; }
+  function playIcon(s) { return svgIcon('play', s || 22); }
+  function pauseIcon(s) { return svgIcon('pause', s || 22); }
 
   function render() {
-    renderContent(); renderPlayer();
+    renderContent(); renderPlayer(); paintIcons();
     $('navCount').textContent = all().length;
     $('plCount').textContent = state.playlists.length;
     $('footStat').innerHTML = state.local.length + ' 首本地曲目<br/>本地存储 · 重启保留';
-    $('viewTitle').textContent = state.view === 'favorites' ? '我喜欢的' : state.view === 'playlists' ? '我的歌单' : '本地曲库';
-    $('viewSub').textContent = state.view === 'library' ? '整理你的本地音乐' : '专属音乐收藏';
+    if (!state.albumOpen) {
+      $('viewTitle').textContent = state.view === 'favorites' ? '我喜欢的' : state.view === 'playlists' ? '我的歌单' : '本地曲库';
+      $('viewSub').textContent = state.view === 'library' ? '整理你的本地音乐' : '专属音乐收藏';
+    }
     document.querySelectorAll('[data-nav]').forEach(el => el.classList.toggle('active', el.dataset.nav === state.view));
   }
 
@@ -452,16 +598,52 @@
   }
   function pause() { audio.pause(); stopSim(); state.playing = false; vizStop(); renderPlayer(); }
   function toggle() { state.playing ? pause() : play(); }
+  // 当前播放顺序：在专辑内播放时只在该专辑曲目之间切换，否则走整个曲库
+  function playOrder() {
+    const list = all();
+    if (Array.isArray(state.scope) && state.scope.length) {
+      const mapped = state.scope.map(id => list.findIndex(t => t.id === id)).filter(i => i >= 0);
+      if (mapped.length) return mapped;
+    }
+    return list.map((_, i) => i);
+  }
   function next() {
-    const n = all().length; if (!n) return;
-    const i = C.nextIndex(state.playMode, state.idx, n);
-    if (i < 0) { pause(); toast('列表已播放完毕'); return; }
-    state.pos = 0; play(i); renderContent();
+    const order = playOrder(), n = order.length;
+    if (!n) return;
+    const pos = Math.max(0, order.indexOf(state.idx));
+    const np = C.nextIndex(state.playMode, pos, n);
+    if (np < 0) { pause(); toast(state.scope ? '专辑已播放完毕' : '列表已播放完毕'); return; }
+    state.pos = 0; play(order[np]); renderContent();
   }
   function prev() {
-    const n = all().length; if (!n) return;
-    const i = C.prevIndex(state.playMode, state.idx, n);
-    state.pos = 0; play(i); renderContent();
+    const order = playOrder(), n = order.length;
+    if (!n) return;
+    const pos = Math.max(0, order.indexOf(state.idx));
+    const np = C.prevIndex(state.playMode, pos, n);
+    state.pos = 0; play(order[np]); renderContent();
+  }
+
+  // 打开 / 关闭专辑详情
+  function openAlbum(name) {
+    state.albumOpen = albumName(name) || name;
+    state.scope = null;
+    renderContent();
+  }
+  function closeAlbum() {
+    state.albumOpen = null;
+    state.scope = null;
+    renderContent();
+  }
+  // 播放整张专辑：把专辑曲目设为播放范围，从第一首开始
+  function playAlbum(name) {
+    const list = albumTracks(name || state.albumOpen);
+    if (!list.length) { toast('这张专辑还没有曲目'); return 0; }
+    state.scope = list.map(t => t.id);
+    state.pos = 0;
+    play(all().indexOf(list[0]));
+    renderContent();
+    toast('正在播放专辑：' + (name || state.albumOpen) + ' · ' + list.length + ' 首');
+    return list.length;
   }
   function cycleMode() {
     const modes = C.PLAY_MODES;
@@ -520,6 +702,7 @@
         const pos = state.local.indexOf(t);
         if (pos >= 0) state.local.splice(pos, 1);
         state.playlists.forEach(p => { p.trackIds = (p.trackIds || []).filter(id => id !== t.id); Store.putPlaylist(p).catch(() => {}); });
+        if (state.scope) { state.scope = state.scope.filter(id => id !== t.id); if (!state.scope.length) state.scope = null; }
         if (state.idx >= all().length) state.idx = Math.max(0, all().length - 1);
         if (!all().length) { pause(); state.idx = 0; }
         render(); toast('已删除：' + t.title);
@@ -634,7 +817,7 @@
   });
 
   document.addEventListener('click', e => {
-    const nav = e.target.closest('[data-nav]'); if (nav) { state.view = nav.dataset.nav; state.filter = 'all'; render(); return; }
+    const nav = e.target.closest('[data-nav]'); if (nav) { state.view = nav.dataset.nav; state.filter = 'all'; state.albumOpen = null; state.scope = null; render(); return; }
     const imp = e.target.closest('[data-action="import"]'); if (imp) { $('file').click(); return; }
     if (e.target.closest('[data-action="openplayer"]')) { openPlayer(); return; }
     const chip = e.target.closest('[data-filter]'); if (chip) { state.filter = chip.dataset.filter; renderContent(); return; }
@@ -643,9 +826,18 @@
     const delAlbum = e.target.closest('[data-delalbum]'); if (delAlbum) { e.stopPropagation(); const n = delAlbum.dataset.delalbum; if (winConfirm('确定删除专辑「' + n + '」吗？曲目本身不会删除。')) deleteAlbum(n); return; }
     const renAlbum = e.target.closest('[data-renamealbum]'); if (renAlbum) { e.stopPropagation(); const n = renAlbum.dataset.renamealbum; const nn = winPrompt('输入新的专辑名（原：' + n + '）：', n); if (nn && nn.trim() && nn.trim() !== n) renameAlbum(n, nn); return; }
     if (e.target.closest('[data-newalbum]')) { const n = winPrompt('输入新专辑名称：', ''); if (n) createAlbum(n); return; }
+    const backAlb = e.target.closest('[data-backalbum]'); if (backAlb) { closeAlbum(); return; }
+    const playAlb = e.target.closest('[data-playalbum]'); if (playAlb) { playAlbum(state.albumOpen); return; }
+    const openAlb = e.target.closest('[data-album]'); if (openAlb) { openAlbum(openAlb.dataset.album); return; }
     const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); const i = +del.dataset.del; const t = all()[i]; if (t && t.url && winConfirm('确定删除「' + t.title + '」吗？此操作不可恢复。')) deleteTrack(i); return; }
     const q = e.target.closest('[data-q]'); if (q) { play(+q.dataset.q); renderContent(); openPlayer(); return; }
-    const track = e.target.closest('[data-play]'); if (track) { const i = +track.dataset.play; if (i === state.idx && state.playing) { openPlayer(); } else { play(i); renderContent(); openPlayer(); } return; }
+    const track = e.target.closest('[data-play]'); if (track) {
+      const i = +track.dataset.play;
+      // 专辑页内点歌 → 播放范围锁定在这张专辑，切歌不串到别的专辑
+      if (state.albumOpen) state.scope = albumTracks(state.albumOpen).map(t => t.id);
+      if (i === state.idx && state.playing) { openPlayer(); } else { play(i); renderContent(); openPlayer(); }
+      return;
+    }
   });
 
   // 拖拽导入
@@ -674,9 +866,10 @@
   render(); loadLibrary();
 
   window.__app = {
-    state, THEMES, FONTS, PERSONAS, all, tracks, render, play, pause, toggle, next, prev,
+    state, THEMES, FONTS, PERSONAS, PICONS, all, tracks, render, play, pause, toggle, next, prev,
     importFiles, toggleFav, applyTheme, applyFont, applyPersona, openPlayer, closePlayer, doInstall,
     loadLibrary, grad, deleteTrack, createAlbum, deleteAlbum, renameAlbum, dedupAlbums, cycleMode,
-    viz, vizStart, vizStop, vizUpdate, vizInitAudio, vizDraw, setColorMode, colorPair, mood
+    viz, vizStart, vizStop, vizUpdate, vizInitAudio, vizDraw, setColorMode, colorPair, mood,
+    svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder
   };
 })();

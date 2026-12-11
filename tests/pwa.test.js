@@ -226,7 +226,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v5'/.test(sw), '缓存未升级到 v5');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v7'/.test(sw), '缓存未升级到 v7');
 });
 
 // ===== 本次新增功能 =====
@@ -469,4 +469,110 @@ test('播放/暂停联动律动状态', () => {
 test('律动模块已暴露到测试接口', () => {
   const { api } = boot();
   for (const k of ['viz', 'vizStart', 'vizStop', 'vizUpdate', 'vizInitAudio']) assert.ok(api[k], '缺少接口 ' + k);
+});
+
+// ===== 本轮：个性图标 / 玻璃文字 / 水墨·星空 / 专辑详情 =====
+
+test('个性图标：每种个性都有独立图标集并随切换重绘', () => {
+  const { api, store } = boot();
+  for (const p of api.PERSONAS) {
+    const set = api.PICONS[p.motif];
+    assert.ok(set, '缺少个性图标集：' + p.name);
+    for (const k of ['emblem', 'play', 'pause', 'prev', 'next']) {
+      assert.ok(set[k] && set[k].includes('<'), `${p.name} 缺少图标 ${k}`);
+    }
+  }
+  // 不同个性的同一图标必须不同，否则「跟随个性」无从体现
+  assert.notEqual(api.PICONS.ink.emblem, api.PICONS.star.emblem, '封面徽标未区分个性');
+  assert.notEqual(api.PICONS.flame.play, api.PICONS.mono.play, '播放图标未区分个性');
+
+  const first = store.content.innerHTML;
+  assert.ok(first.includes(api.PICONS.ink.emblem), '列表封面未使用当前个性徽标');
+  assert.ok(store.dockCover.innerHTML.includes(api.PICONS.ink.emblem), '播放器封面未使用个性徽标');
+
+  // 切换到「星野」，封面、播放/暂停、切歌图标都要重绘
+  api.state.persona = api.PERSONAS.findIndex(p => p.motif === 'star');
+  api.applyPersona();
+  assert.ok(store.content.innerHTML.includes(api.PICONS.star.emblem), '切换个性后列表封面未重绘');
+  assert.ok(store.prev.innerHTML.includes(api.PICONS.star.prev), '上一首图标未随个性变化');
+  assert.ok(store.next.innerHTML.includes(api.PICONS.star.next), '下一首图标未随个性变化');
+  api.play(0);
+  assert.ok(store.play.innerHTML.includes(api.PICONS.star.pause), '播放中应显示个性暂停图标');
+  api.pause();
+  assert.ok(store.play.innerHTML.includes(api.PICONS.star.play), '暂停后应显示个性播放图标');
+});
+
+test('玻璃质感文字：描字渐变跟随配色变量并有降级', () => {
+  const css = pread('styles.css');
+  assert.ok(css.includes('-webkit-background-clip:text'), '缺少渐变描字');
+  assert.ok(css.includes('background-clip:text'), '缺少标准描字属性');
+  assert.ok(/\.glass-text/.test(css), '缺少 glass-text 类');
+  assert.ok(/\.tt\{background-image:linear-gradient\(100deg,var\(--ink\)/.test(css), '曲名未接入主题渐变');
+  assert.ok(css.includes('.brand-name') && css.includes('var(--blue-d)'), '品牌名未接入主题色');
+  assert.ok(css.includes('@supports not'), '缺少不支持描字时的实色降级');
+  assert.ok(pread('index.html').includes('class="lb"'), '侧栏文字未包裹渐变容器');
+});
+
+test('特色配色：黑白水墨与星空璀璨（深色玻璃）', () => {
+  const { api } = boot();
+  const names = api.THEMES.map(t => t.name);
+  assert.ok(names.includes('黑白水墨'), '缺少黑白水墨');
+  assert.ok(names.includes('星空璀璨'), '缺少星空璀璨');
+  const star = api.THEMES.find(t => t.name === '星空璀璨');
+  const ink = api.THEMES.find(t => t.name === '黑白水墨');
+  assert.equal(star.key, 'star', '星空主题标识错误');
+  assert.ok(star.dark, '星空应为深色主题');
+  assert.equal(ink.key, 'ink', '水墨主题标识错误');
+  assert.ok(!ink.dark, '水墨应为浅色纸面主题');
+  const css = pread('styles.css');
+  assert.ok(css.includes('html[data-theme="star"]'), '缺少星空主题样式');
+  assert.ok(css.includes('html[data-theme="ink"]'), '缺少水墨主题样式');
+  assert.ok(css.includes('@keyframes starTwinkle'), '缺少星尘动效');
+  assert.ok(css.includes('--ink:#EAEEFB'), '星空未覆盖文字色');
+  api.state.theme = api.THEMES.indexOf(star);
+  assert.doesNotThrow(() => api.applyTheme());
+  assert.ok(pread('app.js').includes("rootData('theme'"), '未把主题标识写到根节点');
+});
+
+test('专辑详情：可打开、播放全部、切歌限制在专辑内、可返回', async () => {
+  const { api, store } = boot();
+  const name = '凌晨四点';
+  const list = api.albumTracks(name);
+  assert.equal(list.length, 2, '该专辑应有 2 首示例曲目');
+
+  api.openAlbum(name);
+  assert.equal(api.state.albumOpen, name, '未进入专辑详情');
+  const h = store.content.innerHTML;
+  assert.ok(h.includes('album-hero'), '未渲染专辑头图');
+  assert.ok(h.includes('data-playalbum'), '缺少「播放全部」');
+  assert.ok(h.includes('data-backalbum'), '缺少「返回专辑」');
+  assert.ok(h.includes('ah-name'), '缺少专辑标题');
+
+  const n = api.playAlbum(name);
+  assert.equal(n, list.length, '播放数量不符');
+  assert.equal(api.state.playing, true, '未开始播放');
+  assert.deepEqual(api.state.scope, list.map(t => t.id), '播放范围未锁定在专辑');
+
+  api.state.playMode = 'loop';
+  const cur = api.state.idx;
+  api.next();
+  assert.ok(api.state.scope.includes(api.all()[api.state.idx].id), '切歌串到了专辑外的曲目');
+  assert.notEqual(api.state.idx, cur, '专辑内未切歌');
+
+  api.closeAlbum();
+  assert.equal(api.state.albumOpen, null, '未退出专辑详情');
+  assert.equal(api.state.scope, null, '返回后播放范围未复位');
+  assert.ok(!store.content.innerHTML.includes('album-hero'), '返回后仍停留在专辑页');
+});
+
+test('专辑卡片可点击（data-album 绑定与打开提示）', () => {
+  const { api, store } = boot();
+  api.state.grid = true;
+  api.render();
+  const h = store.content.innerHTML;
+  assert.ok(h.includes('data-album="城市夜行"'), '专辑卡片缺少点击数据');
+  assert.ok(h.includes('c-open'), '专辑卡片缺少播放提示图标');
+  const js = pread('app.js');
+  assert.ok(js.includes("closest('[data-album]')"), '未绑定专辑点击');
+  assert.ok(js.includes('openAlbum'), '缺少打开专辑逻辑');
 });

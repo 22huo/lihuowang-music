@@ -407,7 +407,7 @@ function play(i){if(i!==undefined)state.idx=i;const t=TRACKS[state.idx]||state.i
   state.playing=true;renderPlayer()}
 function pause(){audio.pause();stopSim();state.playing=false;renderPlayer()}
 function toggle(){state.playing?pause():play()}
-function next(){let i=state.shuffle?Math.floor(Math.random()*TRACKS.length):(state.idx+1)%TRACKS.length;state.pos=0;play(i);renderContent()}
+function next(){let i;if(state.shuffle){const rest=TRACKS.map((_,k)=>k).filter(k=>k!==state.idx);i=rest[Math.floor(Math.random()*rest.length)]||0;}else{i=(state.idx+1)%TRACKS.length;}state.pos=0;play(i);renderContent()}
 function prev(){state.pos=0;play((state.idx-1+TRACKS.length)%TRACKS.length);renderContent()}
 function importFiles(files){const fs=[...files].filter(f=>f.type.startsWith('audio/')||/\.(mp3|wav|flac|m4a|ogg)$/i.test(f.name));
   if(!fs.length){toast('未识别到音频文件');return}
