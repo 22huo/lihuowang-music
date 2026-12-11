@@ -49,7 +49,7 @@ function boot(opts) {
     getMeta: k => Promise.resolve(db.meta[k]),
     setMeta: (k, v) => { db.meta[k] = v; return Promise.resolve(1); }
   };
-  class MockAudio { constructor() { this.volume = 1; this.currentTime = 0; this.duration = 0; this._on = {}; } play() { return Promise.resolve(); } pause() {} addEventListener(t, fn) { (this._on[t] = this._on[t] || []).push(fn); } fire(t) { (this._on[t] || []).forEach(fn => fn({})); } }
+  class MockAudio { constructor() { this.volume = 1; this.currentTime = 0; this.duration = 0; this.readyState = 4; this._on = {}; } play() { return Promise.resolve(); } pause() {} addEventListener(t, fn) { (this._on[t] = this._on[t] || []).push(fn); } fire(t) { (this._on[t] || []).forEach(fn => fn({})); } }
   const ctx = {
     document: {
       documentElement: { style: rootStyle },
@@ -231,7 +231,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v10'/.test(sw), '缓存未升级到 v10');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v11'/.test(sw), '缓存未升级到 v11');
 });
 
 // ===== 本次新增功能 =====
@@ -702,4 +702,41 @@ test('进度条热区与滑块尺寸已放大（触屏好抓）', () => {
   assert.ok(js.includes("prog.addEventListener('input'"), '缺少 input 拖动监听');
   assert.ok(js.includes("prog.addEventListener('change'"), '缺少 change 收尾监听');
   assert.ok(js.includes("prog.addEventListener('pointerup'"), '缺少 pointerup 收尾监听');
+});
+
+test('拖动进度条时音频实时跟随（不用等松手）', () => {
+  const { api, store } = boot();
+  api.state.local.push({ id: 'live-1', title: '实时跟随', artist: 'A', album: 'B', dur: 240, url: 'blob:mock' });
+  api.state.idx = api.all().findIndex(t => t.id === 'live-1');
+  api.state.pos = 10; api.state.playing = true;
+  const prog = store.progress;
+  prog.fire('pointerdown');
+  prog.value = '25';
+  prog.fire('input', { target: prog });
+  assert.equal(Math.round(api.state.pos), 60, '拖动未更新位置');
+  assert.equal(api.audio.currentTime, 60, '拖动过程中音频没有实时跳到目标位置');
+
+  // 手停住不动时，补一次落地，保证听到的位置与滑块一致
+  prog.value = '75';
+  prog.fire('input', { target: prog });
+  assert.equal(Math.round(api.state.pos), 180, '第二次拖动未更新位置');
+  assert.equal(api.audio.currentTime, 180, '停手后音频未对齐到最新位置');
+});
+
+test('元数据未就绪时拖动不报错，加载完成后补 seek', () => {
+  const { api, store } = boot();
+  api.state.local.push({ id: 'meta-1', title: '待加载', artist: 'A', album: 'B', dur: 100, url: 'blob:mock' });
+  api.state.idx = api.all().findIndex(t => t.id === 'meta-1');
+  api.audio.readyState = 0;
+  const prog = store.progress;
+  prog.fire('pointerdown');
+  prog.value = '40';
+  assert.doesNotThrow(() => prog.fire('input', { target: prog }));
+  assert.equal(api.audio.currentTime, 0, '未就绪时不应强行写入 currentTime');
+  prog.fire('change');
+  assert.equal(api.state.dragging, false);
+  // 模拟媒体元数据加载完成，补上 seek
+  api.audio.readyState = 4;
+  api.audio.fire('loadedmetadata');
+  assert.equal(api.audio.currentTime, 40, '加载完成后未补 seek');
 });

@@ -2,7 +2,7 @@
  * Service Worker：预缓存 App 外壳，实现断网可用（完全离线）。
  * 音频 Blob 存在 IndexedDB，不经过网络。
  */
-const CACHE = 'lihuowang-music-v10';
+const CACHE = 'lihuowang-music-v11';
 const SHELL = [
   './',
   './index.html',

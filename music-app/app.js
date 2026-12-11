@@ -819,23 +819,48 @@
   $('repeat').onclick = () => { state.playMode = state.playMode === 'single' ? 'loop' : 'single'; renderPlayer(); savePrefs(); toast('播放方式：' + C.PLAY_MODE_LABELS[state.playMode]); };
   $('search').oninput = e => { state.q = e.target.value; renderContent(); };
   $('volume').oninput = e => { state.vol = +e.target.value; renderPlayer(); };
-  // 进度条：拖动中只跟手更新 UI，松手（或键盘/点击）时才真正 seek，
-  // 避免拖动过程被 timeupdate 回写、以及频繁 seek 造成卡顿。
+  // 进度条：拖动中实时跟随（节流写入 audio.currentTime，拖到哪就听到哪），
+  // 松手再精确定格；拖动期间 timeupdate 不反向覆盖滑块。
   const prog = $('progress');
+  let lastSeekAt = 0, seekPending = -1, seekTimer = 0;
+  function flushSeek() {
+    seekTimer = 0;
+    if (seekPending < 0) return;
+    if (audio.readyState >= 1) { try { audio.currentTime = seekPending; } catch (err) {} }
+    seekPending = -1;
+  }
   function seekPreview(pct) {
     const t = all()[state.idx];
     const dur = t && t.dur ? t.dur : 0;
     state.pos = dur ? pct / 100 * dur : 0;
     $('curTime').textContent = fmt(state.pos);
     prog.style.setProperty('--pct', pct + '%');
+    if (!t || !t.url) return;
+    seekPending = state.pos;
+    const now = Date.now();
+    // 节流：拖动过程中约每 90ms 落地一次 seek，既跟手又不卡顿；
+    // 手停住不动时也补一次，保证听到的位置和滑块对齐。
+    if (now - lastSeekAt >= 90) { lastSeekAt = now; flushSeek(); }
+    else if (!seekTimer) { seekTimer = setTimeout(flushSeek, 90); }
   }
   function seekCommit() {
     if (!state.dragging) return;
     state.dragging = false;
+    lastSeekAt = 0;
+    seekPending = -1;
+    if (seekTimer) { clearTimeout(seekTimer); seekTimer = 0; }
     const t = all()[state.idx];
     const dur = t && t.dur ? t.dur : 0;
     state.pos = dur ? (+prog.value) / 100 * dur : 0;
-    if (t && t.url) { try { audio.currentTime = state.pos; } catch (err) {} }
+    if (t && t.url) {
+      // 拖动中最后一个未落地的位置，或元数据还没就绪时，松手这里补一次
+      const target = state.pos;
+      const apply = () => {
+        try { if (Math.abs((audio.currentTime || 0) - target) > 0.15) audio.currentTime = target; } catch (err) {}
+      };
+      if (audio.readyState >= 1) apply();
+      else if (typeof audio.addEventListener === 'function') { try { audio.addEventListener('loadedmetadata', apply, { once: true }); } catch (err) { apply(); } }
+    }
     if (state.playing && !(t && t.url)) { stopSim(); startSim(); }
     vizUpdate();
     renderPlayer();
