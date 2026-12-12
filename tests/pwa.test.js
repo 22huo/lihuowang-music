@@ -42,6 +42,8 @@ function boot(opts) {
   const store = {};
   const getEl = id => (store[id] = store[id] || makeEl());
   const rootStyle = { props: {}, setProperty(k, v) { this.props[k] = v; } };
+  // 根节点补上 classList/dataset，便于断言深色主题标识（rootClass/rootData 会实际写入）
+  const rootEl = { style: rootStyle, classList: makeEl().classList, dataset: {} };
   const db = { tracks: [], playlists: [], albums: [], meta: {} };
   const StoreStub = {
     allTracks: () => Promise.resolve(db.tracks),
@@ -58,7 +60,7 @@ function boot(opts) {
   class MockAudio { constructor() { this.volume = 1; this.currentTime = 0; this.duration = 0; this.readyState = 4; this._on = {}; } play() { return Promise.resolve(); } pause() {} addEventListener(t, fn) { (this._on[t] = this._on[t] || []).push(fn); } fire(t) { (this._on[t] || []).forEach(fn => fn({})); } }
   const ctx = {
     document: {
-      documentElement: { style: rootStyle },
+      documentElement: rootEl,
       getElementById: getEl, querySelectorAll: () => [], addEventListener() {}
     },
     window: { addEventListener() {} },
@@ -83,7 +85,7 @@ function boot(opts) {
     return txt;
   }).join('\n');
   vm.runInContext(code, ctx);
-  return { html, ctx, store, rootStyle, db, api: ctx.window.__app };
+  return { html, ctx, store, rootStyle, rootEl, db, api: ctx.window.__app };
 }
 
 test('PWA 文件结构完整', () => {
@@ -205,11 +207,15 @@ test('播放/暂停/切歌/喜欢可用', () => {
   const t = api.all()[0], fav = t.fav; api.toggleFav(0); assert.notEqual(api.all()[0].fav, fav, '喜欢切换失败');
 });
 
-test('主题/字体切换注入 CSS 变量', () => {
+test('配色按钮打开面板，点选配色注入 CSS 变量', () => {
   const { api, store, rootStyle } = boot();
   const t0 = api.state.theme;
   store.themeBtn.onclick();
-  assert.equal(api.state.theme, (t0 + 1) % api.THEMES.length);
+  assert.ok(store.themeSheet.classList.contains('show'), '配色按钮未打开选择面板');
+  const target = (t0 + 1) % api.THEMES.length;
+  api.pickTheme(target);
+  assert.equal(api.state.theme, target, '点选未切换配色');
+  assert.ok(!store.themeSheet.classList.contains('show'), '点选后面板未关闭');
   assert.ok(rootStyle.props['--blue'], '主题变量未注入');
   const f0 = api.state.font;
   store.fontBtn.onclick();
@@ -237,7 +243,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v13'/.test(sw), '缓存未升级到 v13');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v14'/.test(sw), '缓存未升级到 v14');
 });
 
 // ===== 本次新增功能 =====
@@ -530,7 +536,8 @@ test('特色配色：保留黑白水墨，星空璀璨已下线', () => {
   assert.ok(names.includes('黑白水墨'), '缺少黑白水墨');
   assert.ok(!names.includes('星空璀璨'), '星空璀璨应已从配色里移除');
   assert.ok(!api.THEMES.some(t => t.key === 'star'), '不应再存在 key=star 的配色');
-  assert.ok(!api.THEMES.some(t => t.dark), '目前已无深色配色，全部为浅色玻璃');
+  assert.ok(api.THEMES.filter(t => t.dark).length >= 12, '画廊光感深色配色不足 12 套');
+  assert.ok(pread('styles.css').includes('html.dark-theme'), '缺少深色基底样式');
   const ink = api.THEMES.find(t => t.name === '黑白水墨');
   assert.equal(ink.key, 'ink', '水墨主题标识错误');
   assert.ok(!ink.dark, '水墨应为浅色纸面主题');
@@ -544,8 +551,8 @@ test('特色配色：保留黑白水墨，星空璀璨已下线', () => {
 });
 
 test('旧偏好里的配色序号越界时不崩溃，回落到有效配色', () => {
-  // 删掉星空后，之前存过 theme=11 的用户回来时不能白屏
-  const { api } = boot({ prefs: { theme: 11, font: 3, persona: 2, playMode: 'shuffle' } });
+  // 配色扩充到 23 套后，旧缓存里仍可能存着远超长度的序号，不能白屏
+  const { api } = boot({ prefs: { theme: 999, font: 3, persona: 2, playMode: 'shuffle' } });
   assert.ok(api.state.theme >= 0 && api.state.theme < api.THEMES.length, '配色序号未收敛到有效区间');
   assert.equal(api.state.persona, 2);
   assert.equal(api.state.playMode, 'shuffle');
@@ -791,7 +798,9 @@ test('播放方式与配色按钮可用，循环切换不丢状态', () => {
   assert.equal(new Set(modes).size, 4, '播放方式未循环切换：' + modes.join(','));
   const t0 = api.state.theme;
   store.themeBtn.fire('click', { preventDefault() {} });
-  assert.notEqual(api.state.theme, t0, '配色按钮未切换');
+  assert.ok(store.themeSheet.classList.contains('show'), '配色按钮未打开面板');
+  api.pickTheme((t0 + 1) % api.THEMES.length);
+  assert.notEqual(api.state.theme, t0, '面板点选未切换配色');
 });
 
 test('按钮加固样式：图标不吃点击、触屏热区达标', () => {
@@ -836,4 +845,95 @@ test('播放页含前进/后退按钮，点击生效且暂停时不自动播放'
   assert.equal(api.state.playing, false, '暂停时被自动播放');
   store.seekBack.fire('click', { preventDefault() {} });
   assert.equal(api.state.pos, 50, '后退按钮未生效');
+});
+
+// ===== 本轮：画廊光感配色 / 配色面板 / 曲名渐变 / 个性扩充 =====
+
+test('画廊光感配色：12 套深色主题 + 通用深色基底', () => {
+  const { api, rootEl } = boot();
+  const dark = api.THEMES.filter(t => t.dark);
+  assert.equal(dark.length, 12, '画廊深色配色应为 12 套');
+  assert.ok(api.THEMES.filter(t => !t.dark).length >= 11, '浅色玻璃配色不应被覆盖');
+  assert.ok(api.THEMES.length >= 23, '配色总数不足 23 套');
+  for (const n of ['烟花粉夜', '赤霞燃城', '绽彩油画', '花开金野', '破晓青蓝', '晚风纯蓝', '滚烫赤金', '余温灯影']) {
+    assert.ok(api.THEMES.some(t => t.name === n), '缺少画廊配色：' + n);
+  }
+  for (const t of dark) {
+    assert.ok(t.blue && t.pink && t.c1 && t.c2 && t.c3, t.name + ' 色板不完整');
+    assert.ok(t.key, t.name + ' 缺少 key');
+  }
+  const css = pread('styles.css');
+  assert.ok(css.includes('html.dark-theme{'), '缺少深色变量基底');
+  assert.ok(css.includes('html.dark-theme .tt'), '深色下曲名未接管亮色渐变');
+  assert.ok(css.includes('html.dark-theme .glass-text'), '深色下描字未接管亮色渐变');
+  api.state.theme = api.THEMES.findIndex(t => t.name === '烟花粉夜');
+  api.applyTheme();
+  assert.ok(rootEl.classList.contains('dark-theme'), '深色主题未标记根节点');
+  api.state.theme = 0; api.applyTheme();
+  assert.ok(!rootEl.classList.contains('dark-theme'), '切回浅色未移除深色标记');
+});
+
+test('配色面板：分组渲染全部色卡、当前高亮、点选即换', () => {
+  const { api, store } = boot();
+  api.openThemeSheet();
+  assert.ok(store.themeSheet.classList.contains('show'), '面板未打开');
+  const g = store.themeGrid.innerHTML;
+  assert.ok(g.includes('浅色玻璃') && g.includes('画廊光感'), '缺少分组标题');
+  const count = (g.match(/data-theme-i="/g) || []).length;
+  assert.equal(count, api.THEMES.length, '色卡数量与配色数量不一致');
+  assert.equal((g.match(/class="swatch on"/g) || []).length, 1, '当前配色未唯一高亮');
+  const target = api.THEMES.findIndex(t => t.name === '晚风纯蓝');
+  api.pickTheme(target);
+  assert.equal(api.state.theme, target, '点选未生效');
+  assert.ok(!store.themeSheet.classList.contains('show'), '点选后面板未关闭');
+  assert.ok(store.themeGrid.innerHTML.includes('class="swatch on"'), '重绘后未高亮新配色');
+  api.closeThemeSheet();
+  assert.ok(!store.themeSheet.classList.contains('show'), '关闭按钮未生效');
+  const before = api.state.theme;
+  api.pickTheme(999); api.pickTheme(-1); api.pickTheme('3');
+  assert.equal(api.state.theme, before, '非法序号不应改变配色');
+});
+
+test('情绪配色模式下点选固定配色会切回主题', () => {
+  const { api, store } = boot();
+  api.setColorMode('emotion');
+  assert.equal(api.state.colorMode, 'emotion');
+  api.openThemeSheet();
+  assert.ok(store.sheetSub.textContent.includes('点选任意配色'), '情绪模式下缺少提示');
+  api.pickTheme(api.THEMES.findIndex(t => t.name === '花开金野'));
+  assert.equal(api.state.colorMode, 'theme', '点选固定配色未退出情绪渐变');
+  assert.ok(api.THEMES[api.state.theme].dark, '未切到所选深色配色');
+  assert.ok(!store.themeSheet.classList.contains('show'), '面板未关闭');
+});
+
+test('导入歌曲名渐变修复：短歌名也吃到蓝粉渐变', () => {
+  const css = pread('styles.css').replace(/\n/g, ' ');
+  assert.ok(!/var\(--ink\) 48%/.test(css), '曲名渐变仍在前 48% 保持纯墨色');
+  assert.ok(/\.tt\{background-image:linear-gradient\(100deg,var\(--ink\) 0%,var\(--blue-d\) 4\d%,var\(--pink-d\) 100%\)/.test(css),
+    '曲名渐变未在整行分布到蓝粉色');
+  assert.ok(css.includes('html.dark-theme .tt'), '深色主题下曲名需单独接管亮渐变');
+});
+
+test('个性扩充到 10 种：四种新个性各有图标集与专属样式', () => {
+  const { api, store } = boot();
+  assert.equal(api.PERSONAS.length, 10, '个性数量应为 10');
+  for (const n of ['焰火', '油彩', '金穗', '夜航']) {
+    assert.ok(api.PERSONAS.some(p => p.name === n), '缺少新个性：' + n);
+  }
+  const css = pread('styles.css');
+  for (const m of ['firework', 'oilcolor', 'gold', 'night']) {
+    const p = api.PERSONAS.find(x => x.motif === m);
+    assert.ok(p && p.t1 && p.t2, m + ' 缺少个性色');
+    assert.ok(api.PICONS[m], m + ' 缺少图标集');
+    for (const k of ['emblem', 'play', 'pause', 'prev', 'next']) {
+      assert.ok(api.PICONS[m][k] && api.PICONS[m][k].includes('<'), m + ' 缺少图标 ' + k);
+    }
+    assert.ok(css.includes('html[data-persona="' + m + '"]'), m + ' 缺少专属样式');
+  }
+  assert.notEqual(api.PICONS.firework.emblem, api.PICONS.oilcolor.emblem, '新个性徽标雷同');
+  api.state.persona = api.PERSONAS.findIndex(p => p.motif === 'night');
+  api.applyPersona();
+  assert.ok(store.dockLabel.textContent.includes('夜航'), '个性名未写入播放面板');
+  assert.ok(store.dockCover.innerHTML.includes(api.PICONS.night.emblem), '封面未重绘为夜航徽标');
+  assert.ok(store.prev.innerHTML.includes(api.PICONS.night.prev), '上一首图标未随个性变化');
 });

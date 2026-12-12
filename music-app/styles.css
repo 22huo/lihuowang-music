@@ -413,7 +413,9 @@ html[data-persona="mono"] .dock-cover.spin{animation:none}
   filter:drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 2px 4px rgba(80,100,140,.2));
   transition:background-image .45s ease,filter .3s ease}
 /* 曲库里的曲名：深墨→主题色的双段渐变，保证可读又有玻璃感 */
-.tt{background-image:linear-gradient(100deg,var(--ink) 0%,var(--ink) 48%,var(--blue-d) 100%);
+/* 曲名描字：渐变色要铺满整个标题宽度。
+   之前 0%~48% 都是纯墨色，短歌名（尤其导入的本地曲目）整行落在纯色区，看上去没有渐变。 */
+.tt{background-image:linear-gradient(100deg,var(--ink) 0%,var(--blue-d) 46%,var(--pink-d) 100%);
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
   transition:background-image .45s ease}
 /* 曲名里的「本地」角标要恢复自身底色，否则会被描字透明化 */
@@ -554,3 +556,177 @@ html[data-theme="ink"] .card .c-open{background:rgba(0,0,0,.42)}
 @media(max-width:380px){.ctrls{gap:10px}}
 .ctrls{gap:14px}
 @media(max-width:380px){.ctrls{gap:10px}}
+
+/* =========================================================
+   深色基底：画廊系列（油画光感）统一接管
+   applyTheme 在主题带 dark:true 时给 <html> 加 .dark-theme
+   ========================================================= */
+html.dark-theme{
+  --ink:#F4EFF7;--ink-2:#D8D0E2;--muted:#A79FB4;
+  --glass:rgba(255,255,255,.07);--glass-2:rgba(255,255,255,.11);--glass-3:rgba(255,255,255,.045);--glass-hi:rgba(255,255,255,.18);
+  --line:rgba(255,255,255,.15);--line-2:rgba(255,255,255,.09);
+  --sh:0 22px 56px rgba(0,0,0,.46),0 6px 18px rgba(0,0,0,.32),0 2px 6px rgba(0,0,0,.26);
+  --sh-lg:0 34px 84px rgba(0,0,0,.58),0 12px 28px rgba(0,0,0,.4);
+  --sh-in:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.05),inset 0 0 0 1px rgba(255,255,255,.06),inset 0 -14px 28px rgba(0,0,0,.14);
+}
+html.dark-theme body{background:
+  radial-gradient(ellipse 60% 52% at 10% 0%,var(--blue-soft),transparent 70%),
+  radial-gradient(ellipse 54% 48% at 92% 6%,var(--pink-soft),transparent 72%),
+  radial-gradient(ellipse 62% 58% at 86% 100%,var(--blue-soft),transparent 74%),
+  radial-gradient(ellipse 48% 46% at 6% 96%,var(--pink-soft),transparent 74%),
+  linear-gradient(150deg,var(--c1),var(--c2) 55%,var(--c3))}
+/* 油画布纹：噪点明显一点，像厚涂的颗粒 */
+html.dark-theme .bg .grain{opacity:.2;mix-blend-mode:overlay}
+html.dark-theme .bg .orb{opacity:.5;filter:blur(70px)}
+html.dark-theme .glass{background:linear-gradient(140deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 45%,rgba(255,255,255,.06));border-color:rgba(255,255,255,.14)}
+/* 描字：深色底上必须是亮渐变，曲名（含导入的本地曲目）同样吃到 */
+html.dark-theme .glass-text,html.dark-theme .brand-name,html.dark-theme .dock-title,
+html.dark-theme .crumb,html.dark-theme .stat .sv,html.dark-theme .ah-name,html.dark-theme .card .ct,
+html.dark-theme .tt,html.dark-theme .nav-item .lb,html.dark-theme .brand-sub{
+  background-image:linear-gradient(100deg,#FFFFFF 0%,var(--blue-l) 52%,var(--pink-l) 100%);
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+html.dark-theme .nav-item.active .lb{background-image:linear-gradient(100deg,#fff 0%,var(--blue-l) 46%,var(--pink-l) 100%)}
+html.dark-theme .crumb small{-webkit-text-fill-color:var(--muted);color:var(--muted);background-image:none;filter:none}
+/* 亮金/亮蓝主按钮：白字会糊成一片，改深棕字 */
+html.dark-theme .btn-import,html.dark-theme .album-new,html.dark-theme .ah-play,
+html.dark-theme .ctrl.play,html.dark-theme .ctrl.on,html.dark-theme .mini .mp{
+  color:#2A1B10;text-shadow:none;border-color:rgba(255,255,255,.35)}
+html.dark-theme .ctrl.play svg,html.dark-theme .btn-import svg{color:#2A1B10}
+/* 控件与列表 */
+html.dark-theme .seg button.active{background:rgba(255,255,255,.18);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+html.dark-theme select option{background:#1B1626;color:#F4EFF7}
+html.dark-theme .search{box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
+html.dark-theme .search input{color:var(--ink)}
+html.dark-theme .search input::placeholder{color:var(--muted)}
+html.dark-theme .ib,html.dark-theme .chip,html.dark-theme .ctrl{box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+html.dark-theme .track:hover{background:rgba(255,255,255,.05)}
+html.dark-theme .track.active{background:linear-gradient(90deg,var(--blue-soft),var(--pink-soft));border-color:rgba(255,255,255,.14)}
+html.dark-theme .qrow:hover{background:rgba(255,255,255,.06)}
+html.dark-theme .qrow.on{color:var(--blue-l)}
+html.dark-theme .mode-chip{color:var(--blue-l)}
+html.dark-theme .chip.active,html.dark-theme .chip.on,html.dark-theme .chip:hover{color:#fff}
+html.dark-theme .content::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}
+/* 输入轨道未填充部分用白色半透明，深色下才看得见 */
+html.dark-theme input[type=range]{background-image:linear-gradient(to right,var(--bar-a) 0%,var(--bar-b) var(--pct,0%),rgba(255,255,255,.18) var(--pct,0%),rgba(255,255,255,.18) 100%)}
+html.dark-theme .vol input[type=range]{background-image:linear-gradient(to right,var(--bar-a) 0%,var(--bar-a) var(--pct,70%),rgba(255,255,255,.18) var(--pct,70%),rgba(255,255,255,.18) 100%)}
+html.dark-theme input[type=range]::-webkit-slider-thumb{border-color:var(--pink-l)}
+/* 手机全屏播放页 / 底部栏：深色玻璃底 */
+html.dark-theme .tabbar,html.dark-theme .mini{background:rgba(18,14,26,.72)}
+html.dark-theme .dock{background:linear-gradient(165deg,rgba(22,16,32,.97),rgba(30,20,40,.97))}
+@media(min-width:861px){html.dark-theme .dock{background:linear-gradient(140deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 45%,rgba(255,255,255,.06))}}
+html.dark-theme .drop-hint{background:rgba(14,10,22,.8);color:var(--blue-l)}
+html.dark-theme .toast{background:rgba(24,18,34,.9);color:var(--ink)}
+/* 封面与专辑图保持油的浓度 */
+html.dark-theme .dock-cover,html.dark-theme .cover,html.dark-theme .card .art,html.dark-theme .ah-art{filter:saturate(1.06)}
+
+/* 深色基底微调：压暗背景光、提亮次要文字、播放键与进度条跟随主题色 */
+html.dark-theme{--muted:#B3ABC0;--ink-2:#E0D8EA}
+html.dark-theme body{background:
+  linear-gradient(rgba(5,3,11,.30),rgba(5,3,11,.34)),
+  radial-gradient(ellipse 60% 52% at 10% 0%,var(--blue-soft),transparent 70%),
+  radial-gradient(ellipse 54% 48% at 92% 6%,var(--pink-soft),transparent 72%),
+  radial-gradient(ellipse 62% 58% at 86% 100%,var(--blue-soft),transparent 74%),
+  radial-gradient(ellipse 48% 46% at 6% 96%,var(--pink-soft),transparent 74%),
+  linear-gradient(150deg,var(--c1),var(--c2) 55%,var(--c3))}
+html.dark-theme .bg .orb{opacity:.34}
+/* 深色主题里“配色管颜色、个性管形态”：播放键与进度条不再用个性的灰色 */
+html.dark-theme{--bar-a:var(--blue);--bar-b:var(--pink);--play-bg:linear-gradient(135deg,var(--blue),var(--pink))}
+
+/* =========================================================
+   配色风格选择面板（23 套：浅色玻璃 / 画廊光感分组点选）
+   ========================================================= */
+.sheet{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease}
+.sheet.show{opacity:1;visibility:visible;pointer-events:auto}
+.sheet-mask{position:absolute;inset:0;background:rgba(16,12,26,.42);backdrop-filter:blur(9px)}
+.sheet-panel{position:relative;width:min(720px,100%);max-height:min(78vh,720px);overflow:auto;padding:22px 22px 26px;
+  border-radius:22px;box-shadow:var(--sh-lg);z-index:1}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sheet-title{font-size:19px;font-weight:800;letter-spacing:.5px}
+.sheet-close{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  color:var(--ink);background:var(--glass-2);border:1px solid var(--line);cursor:pointer;font-size:15px;flex:none}
+.sheet-close:active{transform:scale(.94)}
+.sheet-sub{font-size:11.5px;color:var(--ink-2);margin:6px 0 16px}
+.tg-title{font-size:12px;font-weight:700;letter-spacing:1px;margin:18px 2px 10px;display:flex;align-items:center;gap:8px}
+.tg-title:first-child{margin-top:2px}
+.tg-title em{font-style:normal;font-size:10px;font-weight:500;letter-spacing:0;color:var(--muted);
+  background:var(--glass-3);padding:2px 8px;border-radius:8px}
+.tg-title::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.tg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.swatch{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 6px 10px;
+  border-radius:14px;border:1px solid var(--line);background:var(--glass-2);color:var(--ink);cursor:pointer;
+  font-family:inherit;transition:transform .18s,box-shadow .18s,background .18s}
+.swatch:hover{transform:translateY(-2px);box-shadow:var(--sh);background:var(--glass-3)}
+.swatch.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft),var(--sh)}
+.sw-chip{width:100%;height:38px;border-radius:9px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--sw-a),var(--sw-b))}
+.sw-chip::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 78% 78%,var(--sw-bg),transparent 72%);opacity:.85}
+.sw-chip i{position:absolute;border-radius:50%;background:#fff;opacity:.55;filter:blur(5px)}
+.sw-chip i:first-child{width:22px;height:22px;left:8%;top:12%}
+.sw-chip i:last-child{width:16px;height:16px;right:12%;bottom:10%;opacity:.4}
+.sw-name{font-size:11px;font-weight:600;text-align:center;line-height:1.2}
+.sw-tick{position:absolute;right:6px;top:6px;width:16px;height:16px;border-radius:50%;
+  background:var(--blue);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center}
+@media(max-width:520px){
+  .sheet{padding:12px;align-items:flex-end}
+  .sheet-panel{max-height:82vh;padding:18px 14px 22px;border-radius:20px}
+  .tg-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+}
+
+/* =========================================================
+   新增四种个性：焰火 / 油彩 / 金穗 / 夜航
+   （配色管颜色、个性管形态；深色主题下进度条/播放键仍随配色）
+   ========================================================= */
+html[data-persona="firework"]{--bar-a:#F27FBF;--bar-b:#FFC86B;--play-bg:linear-gradient(135deg,#F27FBF,#FFC86B)}
+html[data-persona="oilcolor"]{--bar-a:#F2B84B;--bar-b:#B678E0;--play-bg:linear-gradient(135deg,#F2B84B,#B678E0)}
+html[data-persona="gold"]{--bar-a:#F2C14E;--bar-b:#C98A4B;--play-bg:linear-gradient(135deg,#F2C14E,#C98A4B)}
+html[data-persona="night"]{--bar-a:#4A90E2;--bar-b:#6FD3E8;--play-bg:linear-gradient(135deg,#2D6FB8,#6FD3E8)}
+
+html[data-persona="firework"] .logo{background:conic-gradient(from 20deg,#F27FBF,#FFC86B,#F27FBF,#FF9A8A,#F27FBF);border-radius:50%;box-shadow:0 8px 26px rgba(242,127,191,.5),inset 0 1px 2px rgba(255,255,255,.7)}
+html[data-persona="firework"] .logo::before{content:"";position:absolute;inset:-6px;border-radius:50%;z-index:-1;filter:blur(4px);
+  background:conic-gradient(from 0deg,rgba(255,200,107,.55),transparent 16%,rgba(242,127,191,.55),transparent 40%,rgba(255,200,107,.55),transparent 66%,rgba(242,127,191,.45),transparent 86%);
+  animation:fireworkSpin 14s linear infinite}
+@keyframes fireworkSpin{to{transform:rotate(360deg)}}
+html[data-persona="firework"] .logo::after{border-radius:50%}
+html[data-persona="oilcolor"] .logo{background:linear-gradient(140deg,#F2B84B,#B678E0 70%);border-radius:42% 58% 63% 37%/48% 38% 62% 52%;box-shadow:0 10px 26px rgba(182,120,224,.42),inset 0 1px 2px rgba(255,255,255,.6)}
+html[data-persona="oilcolor"] .logo::after{border-radius:inherit}
+html[data-persona="gold"] .logo{background:linear-gradient(150deg,#F2C14E,#C98A4B);border-radius:10px 10px 17px 17px;box-shadow:0 10px 24px rgba(201,138,75,.45),inset 0 1px 1px rgba(255,255,255,.7)}
+html[data-persona="gold"] .logo::after{border-radius:8px 8px 14px 14px;border-style:double;border-width:2px}
+html[data-persona="night"] .logo{background:linear-gradient(150deg,#123A6B,#4A90E2);border-radius:50%;box-shadow:0 10px 26px rgba(74,144,226,.5),inset 0 1px 1px rgba(255,255,255,.55)}
+html[data-persona="night"] .logo::after{border-radius:50%}
+html[data-persona="night"] .logo::before{content:"";position:absolute;right:5px;top:5px;width:5px;height:5px;border-radius:50%;background:#EAF6FF;box-shadow:0 0 7px 2px rgba(234,246,255,.75);z-index:2}
+
+/* 播放面板光效与封面形态 */
+html[data-persona="firework"] .dock-glow{background:radial-gradient(circle at 50% 45%,rgba(255,200,107,.34),transparent 62%),radial-gradient(circle at 26% 76%,rgba(242,127,191,.30),transparent 64%),radial-gradient(circle at 78% 22%,rgba(255,154,138,.24),transparent 60%)}
+html[data-persona="firework"] .dock-halo{border-color:rgba(255,200,107,.5);border-style:dashed;box-shadow:0 0 0 16px rgba(242,127,191,.05),0 0 0 34px rgba(255,200,107,.03)}
+html[data-persona="firework"] .dock-cover{box-shadow:0 0 0 8px rgba(255,255,255,.36),0 20px 46px rgba(242,127,191,.36),inset 0 2px 4px rgba(255,255,255,.55),0 0 50px calc(var(--beat,0) * 26px) rgba(255,200,107,.5)}
+html[data-persona="firework"] .dock.playing .dock-halo{animation:fireworkHalo 3.6s ease-in-out infinite}
+@keyframes fireworkHalo{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+html[data-persona="oilcolor"] .dock-glow{background:radial-gradient(circle at 32% 28%,rgba(242,184,75,.34),transparent 62%),radial-gradient(circle at 72% 72%,rgba(182,120,224,.34),transparent 64%)}
+html[data-persona="oilcolor"] .dock-cover{border-radius:46% 54% 60% 40%/52% 42% 58% 48%;animation:oilMorph 9s ease-in-out infinite}
+html[data-persona="oilcolor"] .dock-cover::before{border-radius:inherit}
+@keyframes oilMorph{0%,100%{border-radius:46% 54% 60% 40%/52% 42% 58% 48%}50%{border-radius:58% 42% 42% 58%/42% 58% 42% 58%}}
+html[data-persona="gold"] .dock-glow{background:radial-gradient(ellipse at center,rgba(242,193,78,.30),transparent 66%),radial-gradient(ellipse at 60% 78%,rgba(201,138,75,.24),transparent 70%)}
+html[data-persona="gold"] .dock-cover{border-radius:30px;box-shadow:0 0 0 8px rgba(255,236,190,.42),0 20px 44px rgba(201,138,75,.34),inset 0 2px 4px rgba(255,255,255,.5),inset 0 0 0 5px rgba(255,236,190,.28)}
+html[data-persona="gold"] .dock-cover::before{border-radius:20px;border:2px double rgba(255,246,220,.6)}
+html[data-persona="gold"] .dock-cover.spin{animation:none}
+html[data-persona="night"] .dock-glow{background:radial-gradient(ellipse at 50% 88%,rgba(74,144,226,.34),transparent 68%),radial-gradient(ellipse at 22% 20%,rgba(111,211,232,.20),transparent 62%)}
+html[data-persona="night"] .dock-halo{border-color:rgba(111,211,232,.35)}
+html[data-persona="night"] .dock-cover{box-shadow:0 0 0 8px rgba(255,255,255,.26),0 20px 44px rgba(20,60,120,.5),inset 0 2px 4px rgba(255,255,255,.42),0 0 46px calc(var(--beat,0) * 22px) rgba(111,211,232,.4)}
+html[data-persona="night"] .dock-stage::before{content:"";position:absolute;left:50%;top:calc(50% + 4px);width:min(94%,330px);height:1px;transform:translateX(-50%);pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(111,211,232,.75),rgba(255,255,255,.9),rgba(111,211,232,.75),transparent);opacity:.8}
+html[data-persona="night"] .dock.playing .dock-stage::before{animation:nightTrail 4s ease-in-out infinite}
+@keyframes nightTrail{0%,100%{opacity:.35;transform:translateX(-50%) scaleX(.72)}50%{opacity:.95;transform:translateX(-50%) scaleX(1)}}
+
+/* 列表封面形态与图标光感 */
+html[data-persona="firework"] .cover,html[data-persona="firework"] .pl .pa,html[data-persona="firework"] .card .art{border-radius:50%}
+html[data-persona="firework"] .cover svg{filter:drop-shadow(0 0 5px rgba(255,200,107,.9))}
+html[data-persona="oilcolor"] .cover,html[data-persona="oilcolor"] .pl .pa{border-radius:44% 56% 60% 40%/50% 42% 58% 50%}
+html[data-persona="oilcolor"] .card .art{border-radius:44% 56% 60% 40%/50% 42% 58% 50%}
+html[data-persona="gold"] .cover,html[data-persona="gold"] .pl .pa{border-radius:12px 12px 12px 4px}
+html[data-persona="gold"] .card .art{border-radius:12px 12px 12px 4px}
+html[data-persona="night"] .cover,html[data-persona="night"] .pl .pa,html[data-persona="night"] .card .art{border-radius:50%}
+html[data-persona="night"] .cover svg{filter:drop-shadow(0 0 6px rgba(111,211,232,.85))}
+html[data-persona="firework"] .brand-name{filter:drop-shadow(0 2px 9px rgba(242,127,191,.5))}
+html[data-persona="night"] .brand-name{filter:drop-shadow(0 0 9px rgba(111,211,232,.5))}

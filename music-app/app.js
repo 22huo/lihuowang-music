@@ -30,7 +30,21 @@
     { name: '玫瑰豆沙', blue: '#C99AAE', blueL: '#E0BDC9', blueD: '#AC728A', blueSoft: 'rgba(201,154,174,.17)', pink: '#D4A0A0', pinkL: '#EBC9C9', pinkD: '#B87878', pinkSoft: 'rgba(212,160,160,.18)', c1: '#F8F0F2', c2: '#F8EFEF', c3: '#F6EFF2' },
     { name: '雾松墨绿', blue: '#8FB8A6', blueL: '#BCD4C8', blueD: '#6D9C87', blueSoft: 'rgba(143,184,166,.17)', pink: '#B7B79B', pinkL: '#D6D6BE', pinkD: '#93936F', pinkSoft: 'rgba(183,183,155,.18)', c1: '#EEF4F0', c2: '#F4F4EB', c3: '#EDF3EF' },
     // 特色配色：水墨为纸白 + 墨色枯笔
-    { key: 'ink', name: '黑白水墨', blue: '#6E7683', blueL: '#AEB4BD', blueD: '#4C5460', blueSoft: 'rgba(88,96,110,.14)', pink: '#C3B9A6', pinkL: '#DCD5C7', pinkD: '#A39781', pinkSoft: 'rgba(195,185,166,.20)', c1: '#F6F5F1', c2: '#EFEEE8', c3: '#F4F3ED' }
+    { key: 'ink', name: '黑白水墨', blue: '#6E7683', blueL: '#AEB4BD', blueD: '#4C5460', blueSoft: 'rgba(88,96,110,.14)', pink: '#C3B9A6', pinkL: '#DCD5C7', pinkD: '#A39781', pinkSoft: 'rgba(195,185,166,.20)', c1: '#F6F5F1', c2: '#EFEEE8', c3: '#F4F3ED' },
+    // ===== 画廊系列：以 12 张浓墨重彩的油画壁纸为模板 =====
+    // 深色底 + 金色/蓝色/红色的光，玻璃与文字由 html.dark-theme 统一接管
+    { key: 'firework', name: '烟花粉夜', dark: true, blue: '#F27FBF', blueL: '#FFB3DC', blueD: '#E065A9', blueSoft: 'rgba(242,127,191,.28)', pink: '#FFC86B', pinkL: '#FFE1A6', pinkD: '#E8AC4E', pinkSoft: 'rgba(255,200,107,.24)', c1: '#1B0E22', c2: '#2A0F26', c3: '#120814' },
+    { key: 'ember', name: '赤霞燃城', dark: true, blue: '#FF8A4C', blueL: '#FFB98A', blueD: '#EF7132', blueSoft: 'rgba(255,138,76,.26)', pink: '#FF5A5A', pinkL: '#FF9A8A', pinkD: '#E04848', pinkSoft: 'rgba(255,90,90,.24)', c1: '#200B08', c2: '#2E0D06', c3: '#140604' },
+    { key: 'oilcolor', name: '绽彩油画', dark: true, blue: '#F2B84B', blueL: '#FFD98C', blueD: '#DE9F31', blueSoft: 'rgba(242,184,75,.26)', pink: '#B678E0', pinkL: '#D6AEF2', pinkD: '#9F5DCB', pinkSoft: 'rgba(182,120,224,.26)', c1: '#1D1024', c2: '#251230', c3: '#120A18' },
+    { key: 'spark', name: '花火流金', dark: true, blue: '#FFC75E', blueL: '#FFE3A3', blueD: '#EDAF42', blueSoft: 'rgba(255,199,94,.26)', pink: '#FF7FA8', pinkL: '#FFB3C8', pinkD: '#E86490', pinkSoft: 'rgba(255,127,168,.24)', c1: '#250D18', c2: '#2E0F1C', c3: '#160710' },
+    { key: 'sunflower', name: '花开金野', dark: true, blue: '#F2C14E', blueL: '#FFDF8F', blueD: '#DDA934', blueSoft: 'rgba(242,193,78,.26)', pink: '#C98A4B', pinkL: '#E7B57E', pinkD: '#B07339', pinkSoft: 'rgba(201,138,75,.24)', c1: '#14100A', c2: '#1D1408', c3: '#0C0905' },
+    { key: 'corridor', name: '风过长廊', dark: true, blue: '#E8C85E', blueL: '#F7E49A', blueD: '#D1B044', blueSoft: 'rgba(232,200,94,.26)', pink: '#8FBF7A', pinkL: '#B7DCA4', pinkD: '#74A562', pinkSoft: 'rgba(143,191,122,.22)', c1: '#12130C', c2: '#1A1A0E', c3: '#0B0C07' },
+    { key: 'warmtree', name: '向暖古树', dark: true, blue: '#F0B445', blueL: '#FFD584', blueD: '#DA9B2D', blueSoft: 'rgba(240,180,69,.26)', pink: '#E07A4C', pinkL: '#F2A67E', pinkD: '#C66236', pinkSoft: 'rgba(224,122,76,.24)', c1: '#171008', c2: '#201308', c3: '#0E0904' },
+    { key: 'daybreak', name: '破晓青蓝', dark: true, blue: '#4FC3E8', blueL: '#93E0F7', blueD: '#35A9D0', blueSoft: 'rgba(79,195,232,.26)', pink: '#7FD8A8', pinkL: '#B0EBCB', pinkD: '#60BD8E', pinkSoft: 'rgba(127,216,168,.22)', c1: '#081420', c2: '#0A1B2A', c3: '#050C14' },
+    { key: 'trace', name: '寻迹蓝金', dark: true, blue: '#5AA9E6', blueL: '#97CDF2', blueD: '#408DC9', blueSoft: 'rgba(90,169,230,.26)', pink: '#E8C86B', pinkL: '#F5E3A4', pinkD: '#CFB04F', pinkSoft: 'rgba(232,200,107,.24)', c1: '#0A1220', c2: '#0D1830', c3: '#060B14' },
+    { key: 'evening', name: '晚风纯蓝', dark: true, blue: '#4A90E2', blueL: '#8FBDF2', blueD: '#3275C6', blueSoft: 'rgba(74,144,226,.28)', pink: '#6FD3E8', pinkL: '#A5E6F4', pinkD: '#51B9D0', pinkSoft: 'rgba(111,211,232,.22)', c1: '#081226', c2: '#0A1A38', c3: '#050C1A' },
+    { key: 'burning', name: '滚烫赤金', dark: true, blue: '#FF7A45', blueL: '#FFAB7E', blueD: '#EB6131', blueSoft: 'rgba(255,122,69,.26)', pink: '#F2C14E', pinkL: '#FFDF8F', pinkD: '#D9A933', pinkSoft: 'rgba(242,193,78,.24)', c1: '#1C0A08', c2: '#280C06', c3: '#120504' },
+    { key: 'lamp', name: '余温灯影', dark: true, blue: '#F0A848', blueL: '#FFCE8C', blueD: '#D88E2E', blueSoft: 'rgba(240,168,72,.26)', pink: '#E86A5A', pinkL: '#F79C8E', pinkD: '#CE5142', pinkSoft: 'rgba(232,106,90,.24)', c1: '#160F0A', c2: '#1F130A', c3: '#0D0805' }
   ];
   const FONTS = [
     { name: '现代黑体', v: '"PingFang SC","Microsoft YaHei",system-ui,sans-serif' },
@@ -55,7 +69,11 @@
     { name: '星野', glyph: '旺', motif: 'star', t1: '#6F7BD6', t2: '#8A5FB8' },
     { name: '律动', glyph: '♪', motif: 'beat', t1: '#8FB8DE', t2: '#E0B5C0' },
     { name: '花间', glyph: '花', motif: 'bloom', t1: '#7FC7A6', t2: '#E0A6C4' },
-    { name: '极简', glyph: '李', motif: 'mono', t1: '#5A6070', t2: '#8A90A0' }
+    { name: '极简', glyph: '李', motif: 'mono', t1: '#5A6070', t2: '#8A90A0' },
+    { name: '焰火', glyph: '焰', motif: 'firework', t1: '#F27FBF', t2: '#FFC86B' },
+    { name: '油彩', glyph: '彩', motif: 'oilcolor', t1: '#F2B84B', t2: '#B678E0' },
+    { name: '金穗', glyph: '穗', motif: 'gold', t1: '#F2C14E', t2: '#C98A4B' },
+    { name: '夜航', glyph: '航', motif: 'night', t1: '#4A90E2', t2: '#6FD3E8' }
   ];
 
   // ===== 个性图标库：每种个性一套 SVG（封面徽标 / 播放 / 暂停 / 上一首 / 下一首）=====
@@ -102,6 +120,34 @@
       pause: '<rect x="8.2" y="5.2" width="2.2" height="13.6" rx="1.1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="13.6" y="5.2" width="2.2" height="13.6" rx="1.1" fill="none" stroke="currentColor" stroke-width="1.5"/>',
       prev: '<path d="M7.6 6.2v11.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M18 6.6l-7.4 5.4L18 17.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
       next: '<path d="M16.4 6.2v11.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6 6.6l7.4 5.4L6 17.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+    },
+    firework: {
+      emblem: '<path d="M12 2.2v4.1M12 17.7v4.1M2.2 12h4.1M17.7 12h4.1M5.1 5.1l2.9 2.9M16 16l2.9 2.9M18.9 5.1L16 8M8 16l-2.9 2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="2.6"/><circle cx="19.4" cy="4.6" r="1.1"/><circle cx="4.6" cy="19.4" r="1.1"/>',
+      play: '<path d="M9.2 5.1c0-.9 1-1.4 1.7-.9l8.4 6.9c.6.5.6 1.4 0 1.9l-8.4 6.9c-.7.5-1.7 0-1.7-.9V5.1z"/><circle cx="6.6" cy="12" r="1.2"/><circle cx="18.6" cy="4.6" r="1.1"/>',
+      pause: '<rect x="7.6" y="4.8" width="3.2" height="14.4" rx="1.6"/><rect x="13.2" y="4.8" width="3.2" height="14.4" rx="1.6"/><circle cx="12" cy="2.7" r="1.3"/>',
+      prev: '<path d="M7 6.4v11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 6.8L9.6 12l8.4 5.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4.6" cy="12" r="1.1"/>',
+      next: '<path d="M17 6.4v11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6 6.8l8.4 5.2L6 17.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19.4" cy="12" r="1.1"/>'
+    },
+    oilcolor: {
+      emblem: '<path d="M12 3.4c4.9 0 8.6 3.6 8.6 8.1 0 3.3-2.4 5.3-5.2 5.3-1.6 0-2.5-.7-3.4-.7-.9 0-1.8.8-3.4.8-2.4 0-4.2-1.7-4.2-4.3 0-1.2.5-2.1 1.3-2.9.3 1.2 1.3 1.9 2.5 1.9 1.6 0 2.8-1.3 2.8-3.1 0-1.6-.6-2.9-1.6-3.8.8-.3 1.7-.5 2.6-.5z"/><circle cx="7.4" cy="8.2" r="1.5" fill="#fff" fill-opacity=".85"/><circle cx="15.8" cy="7.2" r="1.2" fill="#fff" fill-opacity=".8"/><circle cx="17.4" cy="12.3" r="1.3" fill="#fff" fill-opacity=".8"/>',
+      play: '<path d="M9.4 5.3c0-1 1.1-1.5 1.9-1l8.2 6.7c.7.5.7 1.5 0 2l-8.2 6.7c-.8.5-1.9 0-1.9-1V5.3z"/>',
+      pause: '<rect x="7.6" y="4.8" width="3.4" height="14.4" rx="1.7"/><rect x="13" y="4.8" width="3.4" height="14.4" rx="1.7"/>',
+      prev: '<path d="M7.2 6.3v11.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M18 6.9L9.8 12l8.2 5.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+      next: '<path d="M16.8 6.3v11.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M6 6.9l8.2 5.1L6 17.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    },
+    gold: {
+      emblem: '<path d="M12 21V6.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 8.6c-2.6-2.2-5.2-2.4-6.4-1.2-1.2 1.2-.4 3.6 2.2 4.6 1.8.7 3.2.6 4.2.2M12 8.6c2.6-2.2 5.2-2.4 6.4-1.2 1.2 1.2.4 3.6-2.2 4.6-1.8.7-3.2.6-4.2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 14.4c-2.3-1.9-4.6-2.1-5.7-1-1 1-.4 3.1 2 4 1.6.6 2.8.5 3.7.2M12 14.4c2.3-1.9 4.6-2.1 5.7-1 1 1 .4 3.1-2 4-1.6.6-2.8.5-3.7.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+      play: '<path d="M9 4.8c0-1 1.1-1.5 1.8-1l9 7.2c.6.5.6 1.5 0 2l-9 7.2c-.7.5-1.8 0-1.8-1V4.8z"/>',
+      pause: '<path d="M8 5h2.6v14H8zM13.4 5H16v14h-2.6z"/>',
+      prev: '<path d="M7 6v12M18.4 7.2l-7.8 4.8 7.8 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+      next: '<path d="M17 6v12M5.6 7.2l7.8 4.8-7.8 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    },
+    night: {
+      emblem: '<path d="M18.6 15.4A7.4 7.4 0 0 1 9.3 5.2 7.6 7.6 0 1 0 18.6 15.4z"/><circle cx="17.6" cy="5.4" r="1.1"/><circle cx="20.4" cy="9" r=".8"/>',
+      play: '<path d="M9.4 5.4c0-.8.9-1.3 1.6-.9l8.6 6.6c.6.4.6 1.4 0 1.8l-8.6 6.6c-.7.4-1.6-.1-1.6-.9V5.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+      pause: '<path d="M8.6 5h1.8v14H8.6zM13.6 5h1.8v14h-1.8z" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+      prev: '<path d="M7.2 6.4v11.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M17.8 6.8L9.6 12l8.2 5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+      next: '<path d="M16.8 6.4v11.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M6.2 6.8l8.2 5.2-8.2 5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
     }
   };
   const BASE_ICON = {
@@ -302,6 +348,7 @@
     rootData('theme', t.key || ('theme' + state.theme));
     rootClass('dark-theme', !!t.dark);
     rootClass('emotion', state.colorMode === 'emotion');
+    const thb = $('themeBtn'); if (thb && typeof thb.setAttribute === 'function') { try { thb.setAttribute('title', '配色风格 · ' + t.name); } catch (e) {} }
   }
   function applyFont() { document.documentElement.style.setProperty('--font', FONTS[state.font].v); }
 
@@ -395,6 +442,49 @@
     const pb = $('personaBtn'); if (pb) { if (typeof pb.setAttribute === 'function') pb.setAttribute('title', '切换个性 · ' + p.name); else pb.title = '切换个性 · ' + p.name; }
     paintIcons(true);
     render();
+  }
+
+  // ===== 配色风格面板：23 套按「浅色玻璃 / 画廊光感」分组点选 =====
+  function themeSwatch(t, i) {
+    const on = (i === state.theme && state.colorMode !== 'emotion');
+    return '<button type="button" class="swatch' + (on ? ' on' : '') + '" data-theme-i="' + i + '"' +
+      ' style="--sw-a:' + t.blue + ';--sw-b:' + t.pink + ';--sw-bg:' + t.c1 + '"' +
+      ' aria-label="配色：' + t.name + '"' + (on ? ' aria-pressed="true"' : '') + '>' +
+      '<span class="sw-chip"><i></i><i></i></span>' +
+      '<span class="sw-name">' + t.name + '</span>' +
+      (on ? '<span class="sw-tick">✓</span>' : '') +
+      '</button>';
+  }
+  function renderThemeGrid() {
+    const g = $('themeGrid'); if (!g) return;
+    const light = [], dark = [];
+    THEMES.forEach((t, i) => (t.dark ? dark : light).push(themeSwatch(t, i)));
+    g.innerHTML =
+      '<div class="tg-title">浅色玻璃 <em>' + light.length + ' 套</em></div><div class="tg-grid">' + light.join('') + '</div>' +
+      '<div class="tg-title">画廊光感 <em>' + dark.length + ' 套</em></div><div class="tg-grid">' + dark.join('') + '</div>';
+    const sub = $('sheetSub');
+    if (sub) sub.textContent = state.colorMode === 'emotion'
+      ? '当前为「随音乐渐变」模式，点选任意配色即切回固定色'
+      : '点选即换，本地记住你的选择';
+  }
+  function openThemeSheet() {
+    renderThemeGrid();
+    const s = $('themeSheet'); if (!s) return;
+    s.classList.add('show');
+    try { s.setAttribute('aria-hidden', 'false'); } catch (e) {}
+  }
+  function closeThemeSheet() {
+    const s = $('themeSheet'); if (!s) return;
+    s.classList.remove('show');
+    try { s.setAttribute('aria-hidden', 'true'); } catch (e) {}
+  }
+  function pickTheme(i) {
+    if (typeof i !== 'number' || !isFinite(i) || i < 0 || i >= THEMES.length) return;
+    if (state.colorMode === 'emotion') setColorMode('theme'); // 点固定配色即退出情绪渐变
+    state.theme = i;
+    applyTheme(); savePrefs(); renderThemeGrid();
+    toast('配色：' + THEMES[i].name);
+    closeThemeSheet();
   }
 
   function savePrefs() {
@@ -836,10 +926,17 @@
   bindTap($('seekFwd'), () => seekBy(10));
   bindTap($('dockClose'), closePlayer);
   $('mini').onclick = openPlayer;
-  bindTap($('themeBtn'), () => {
-    if (state.colorMode === 'emotion') { setColorMode('theme'); savePrefs(); toast('已切回主题配色'); return; }
-    state.theme = (state.theme + 1) % THEMES.length; applyTheme(); savePrefs(); toast('配色：' + THEMES[state.theme].name);
-  });
+  bindTap($('themeBtn'), openThemeSheet);
+  const themeSheet = $('themeSheet');
+  if (themeSheet && typeof themeSheet.addEventListener === 'function') {
+    themeSheet.addEventListener('click', e => {
+      const t = e && e.target; if (!t || typeof t.closest !== 'function') return;
+      if (t.closest('[data-sheet-close]')) { closeThemeSheet(); return; }
+      const sw = t.closest('[data-theme-i]');
+      if (sw) { const v = sw.getAttribute('data-theme-i'); if (v !== null && v !== undefined) pickTheme(+v); }
+    });
+  }
+  document.addEventListener('keydown', e => { if (e && e.key === 'Escape') closeThemeSheet(); });
   bindTap($('moodBtn'), () => {
     const on = state.colorMode !== 'emotion';
     setColorMode(on ? 'emotion' : 'theme'); savePrefs();
@@ -964,13 +1061,14 @@
 
   // 启动
   loadPrefs(); applyTheme(); applyFont(); applyPersona(); setColorMode(state.colorMode);
-  render(); loadLibrary();
+  render(); renderThemeGrid(); loadLibrary();
 
   window.__app = {
     state, THEMES, FONTS, PERSONAS, PICONS, all, tracks, render, play, pause, toggle, next, prev,
     importFiles, toggleFav, applyTheme, applyFont, applyPersona, openPlayer, closePlayer, doInstall,
     loadLibrary, grad, deleteTrack, createAlbum, deleteAlbum, renameAlbum, dedupAlbums, cycleMode,
     viz, vizStart, vizStop, vizUpdate, vizInitAudio, vizDraw, setColorMode, colorPair, mood,
-    svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder, audio, seekBy
+    svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder, audio, seekBy,
+    renderThemeGrid, openThemeSheet, closeThemeSheet, pickTheme
   };
 })();
