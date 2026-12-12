@@ -243,7 +243,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v14'/.test(sw), '缓存未升级到 v14');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v15'/.test(sw), '缓存未升级到 v15');
 });
 
 // ===== 本次新增功能 =====
@@ -936,4 +936,162 @@ test('个性扩充到 10 种：四种新个性各有图标集与专属样式', (
   assert.ok(store.dockLabel.textContent.includes('夜航'), '个性名未写入播放面板');
   assert.ok(store.dockCover.innerHTML.includes(api.PICONS.night.emblem), '封面未重绘为夜航徽标');
   assert.ok(store.prev.innerHTML.includes(api.PICONS.night.prev), '上一首图标未随个性变化');
+});
+
+// ===== 本轮：暂停恢复 / 多专辑归属 / 双击进播放页 / 播放页动感 =====
+
+// 把启动时 loadLibrary 的异步链全部落定，避免 await 后冲掉测试推入的曲目
+const settle = async () => { for (let k = 0; k < 16; k++) await Promise.resolve(); };
+
+test('暂停后继续播放不从头来：同曲恢复不重设 src、保住进度', () => {
+  const { api } = boot();
+  api.state.local.push({ id: 'resume-1', title: '续播', artist: 'A', album: 'B', dur: 300, url: 'blob:mock' });
+  const i = api.all().findIndex(t => t.id === 'resume-1');
+  api.play(i);
+  const src = api.audio.src;
+  // 播到 42 秒处暂停
+  api.audio.currentTime = 42; api.state.pos = 42;
+  api.pause();
+  assert.equal(api.state.playing, false);
+  // 再按播放键：必须继续而不是重来
+  api.toggle();
+  assert.equal(api.state.playing, true, '恢复播放失败');
+  assert.equal(api.audio.src, src, '恢复同曲时不应重设 src');
+  assert.equal(api.audio.currentTime, 42, '恢复播放进度被重置');
+  assert.equal(api.state.pos, 42, 'state.pos 被重置');
+});
+
+test('单曲循环自然播完时从头重播', () => {
+  const { api } = boot();
+  api.state.local.push({ id: 'again-1', title: '循环', artist: 'A', album: 'B', dur: 200, url: 'blob:mock' });
+  const i = api.all().findIndex(t => t.id === 'again-1');
+  api.state.playMode = 'single';
+  api.play(i);
+  api.audio.currentTime = 199; api.state.pos = 199;
+  api.audio.fire('ended');
+  assert.equal(api.state.playing, true, '单曲循环应继续播放');
+  assert.equal(api.audio.currentTime, 0, '单曲循环未从头重播');
+  assert.equal(api.state.pos, 0, '单曲循环进度未归零');
+});
+
+test('歌曲可加入多张专辑：勾选加入/移出并纳入专辑曲目', async () => {
+  const { api, db } = boot();
+  await settle(); // 等启动加载落定，避免异步 loadLibrary 冲掉后面推入的曲目
+  await api.createAlbum('自习合集');
+  api.state.local.push({ id: 'multi-1', title: '跨专辑', artist: 'A', album: '本地导入', dur: 100, url: 'blob:mock' });
+  const i = api.all().findIndex(t => t.id === 'multi-1');
+  const t = api.all()[i];
+  // 初始只归主专辑
+  assert.equal(api.albumTracks('本地导入').includes(t), true, '主专辑归属丢失');
+  assert.equal(api.albumTracks('自习合集').includes(t), false, '未加入时不应出现在新专辑');
+  // 加入第二张专辑
+  const added = await api.toggleTrackAlbum(i, '自习合集');
+  assert.equal(added, true, '加入专辑返回值错误');
+  assert.equal(api.albumTracks('自习合集').includes(t), true, '加入后未纳入专辑曲目');
+  assert.equal(api.albumTracks('本地导入').includes(t), true, '加入新专辑不应丢主专辑');
+  assert.ok(t.collections.includes('自习合集'), 'collections 未记录');
+  assert.ok(db.tracks.find(x => x.id === 'multi-1').collections.includes('自习合集'), 'collections 未持久化');
+  // 再勾选一次 = 移出
+  const removed = await api.toggleTrackAlbum(i, '自习合集');
+  assert.equal(removed, false, '再次勾选应移出');
+  assert.equal(api.albumTracks('自习合集').includes(t), false, '移出后仍在专辑中');
+  assert.equal(t.collections.length, 0, '移出后 collections 未清空');
+});
+
+test('主专辑不可在选择面板中移出；示例曲目也可临时加入', async () => {
+  const { api } = boot();
+  await settle();
+  api.state.local.push({ id: 'main-1', title: '主的', artist: 'A', album: '本地导入', dur: 100, url: 'blob:mock' });
+  const i = api.all().findIndex(t => t.id === 'main-1'); // 同步断言先做完，下面才 await
+  const r = await api.toggleTrackAlbum(i, '本地导入');
+  assert.equal(r, false, '主专辑不应被移出');
+  assert.equal(api.albumTracks('本地导入').length, 1, '主专辑曲目数异常');
+  // 示例曲目（无 url）允许加入，仅本次会话有效、不报错
+  const di = api.all().findIndex(t => !t.url);
+  await assert.doesNotReject(api.toggleTrackAlbum(di, '城市夜行'));
+  assert.equal(api.inAlbum(api.all()[di], '城市夜行'), true, '示例曲目加入专辑失败');
+});
+
+test('专辑改名/删除同步清理曲目的多专辑归属', async () => {
+  const { api, db } = boot();
+  await settle();
+  await api.createAlbum('运动歌单');
+  api.state.local.push({ id: 'sync-1', title: '同步', artist: 'A', album: '本地导入', dur: 100, url: 'blob:mock' });
+  const i = api.all().findIndex(t => t.id === 'sync-1');
+  await api.toggleTrackAlbum(i, '运动歌单');
+  // 改名：collections 跟着迁移
+  await api.renameAlbum('运动歌单', '运动歌单2');
+  const t = api.all()[i];
+  assert.equal(api.inAlbum(t, '运动歌单2'), true, '改名后未归到新专辑');
+  assert.equal(api.inAlbum(t, '运动歌单'), false, '改名后仍留在旧专辑');
+  assert.ok(db.tracks.find(x => x.id === 'sync-1').collections.includes('运动歌单2'), '改名后 collections 未持久化');
+  // 删除：collections 被清掉，主专辑不受影响
+  await api.deleteAlbum('运动歌单2');
+  assert.equal(api.all()[i].collections.length, 0, '删除专辑后 collections 未清理');
+  assert.equal(api.inAlbum(api.all()[i], '本地导入'), true, '主专辑不应被删除专辑影响');
+});
+
+test('专辑选择面板：渲染勾选状态、主专辑禁用、可打开关闭', async () => {
+  const { api, store } = boot();
+  await settle();
+  await api.createAlbum('睡前听');
+  api.state.local.push({ id: 'pick-1', title: '面板', artist: 'A', album: '本地导入', dur: 100, url: 'blob:mock' });
+  const i = api.all().findIndex(t => t.id === 'pick-1');
+  await api.toggleTrackAlbum(i, '睡前听');
+  api.openAlbumPicker(i);
+  assert.ok(store.albumSheet.classList.contains('show'), '面板未打开');
+  const h = store.albumPick.innerHTML;
+  assert.ok(h.includes('data-pick-album="睡前听"'), '未渲染目标专辑行');
+  assert.ok(h.includes('data-pick-album="本地导入"'), '未渲染主专辑行');
+  assert.ok(h.includes('disabled data-pick-album="本地导入"'), '主专辑行未禁用');
+  assert.ok(h.includes('主专辑'), '主专辑缺少标识');
+  assert.equal((h.match(/pick-row on/g) || []).length, 2, '已归属专辑未勾选（主专辑+睡前听）');
+  assert.ok(store.albumSheetSub.textContent.includes('面板'), '副标题未显示曲目名');
+  api.closeAlbumPicker();
+  assert.ok(!store.albumSheet.classList.contains('show'), '面板未关闭');
+  const html = pread('index.html');
+  assert.ok(html.includes('id="albumSheet"') && html.includes('id="albumPick"'), '缺少专辑面板 DOM');
+});
+
+test('双击进入播放页面：单击只播放，双击播放并打开播放页', () => {
+  const js = pread('app.js');
+  assert.ok(js.includes("addEventListener('dblclick'"), '缺少双击监听');
+  assert.ok(/const track = e\.target\.closest\('\[data-play\]'\); if \(track\)[\s\S]*?openPlayer\(\);\s*\}\n\s*\}\)/.test(js) || js.includes('dblclick'), '双击处理缺失');
+  // 单击分支：不再无条件打开播放页（点当前播放中的曲目除外）
+  const clickBranch = js.match(/const track = e\.target\.closest\('\[data-play\]'\); if \(track\) \{[\s\S]*?\r?\n      return;\r?\n    \}/);
+  assert.ok(clickBranch, '未找到单击分支');
+  assert.ok(!/else \{ play\(i[^)]*\); renderContent\(\); openPlayer\(\); \}/.test(clickBranch[0]), '单击仍会强制打开播放页');
+  const { api, store } = boot();
+  api.play(0);
+  api.openPlayer();
+  assert.ok(store.dock.classList.contains('show'), '播放页未打开');
+  api.closePlayer();
+});
+
+test('曲目行含「添加到专辑」入口且表格列数匹配', () => {
+  const { api, store } = boot();
+  const h = store.content.innerHTML;
+  assert.ok(h.includes('data-addalbum='), '曲目行缺少添加到专辑按钮');
+  assert.ok(h.includes('alb-add'), '缺少 alb-add 样式类');
+  const css = pread('styles.css');
+  assert.ok(/\.track-head,\.track\{display:grid;grid-template-columns:34px 1fr 118px 128px 74px 62px 30px 26px 26px;/.test(css), '桌面表格列数未更新');
+  assert.ok(/@media\(max-width:860px\)\{[\s\S]*?grid-template-columns:22px 1fr 42px 24px 24px 24px/.test(css.replace(/\r/g, '')), '手机表格列数未更新');
+});
+
+test('播放页动感结构：光环/扩散环/纹路/粒子/均衡器俱全', () => {
+  const h = pread('index.html');
+  for (const cls of ['dock-disc', 'dock-aura', 'dock-rings', 'dock-groove', 'dock-parts']) {
+    assert.ok(h.includes('class="' + cls), '缺少 #' + cls);
+  }
+  const css = pread('styles.css');
+  for (const k of ['auraSpin', 'ringPulse', 'partFloat', 'playPulse', 'eqDance']) {
+    assert.ok(css.includes('@keyframes ' + k), '缺少动效 ' + k);
+  }
+  assert.ok(css.includes('.dock.playing .dock-aura'), '光环未跟随播放状态');
+  assert.ok(css.includes('.dock.playing .dock-rings i'), '扩散环未跟随播放状态');
+  assert.ok(css.includes('.dock.playing .ctrl.play'), '播放键呼吸未接入');
+  assert.ok(css.includes('.dock-parts i{'), '缺少漂浮粒子样式');
+  assert.ok(css.includes('.dock-groove{'), '缺少唱片纹路样式');
+  const js = pread('app.js');
+  assert.ok(js.includes('class="eq"'), '播放队列当前曲缺少均衡器动画');
 });

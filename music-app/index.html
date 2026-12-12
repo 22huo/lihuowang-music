@@ -63,10 +63,15 @@
   <aside class="dock glass" id="dock">
     <div class="dock-bg" id="dockBg"></div>
     <div class="dock-glow" id="dockGlow"></div>
+    <div class="dock-parts" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="dock-halo"></div>
     <div class="dock-head" id="dockHead"><span id="dockLabel">正在播放</span><span class="dock-close" id="dockClose">收起 ⌄</span></div>
     <div class="dock-stage">
-      <div class="dock-cover spin" id="dockCover"><svg width="70" height="70" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+      <div class="dock-disc">
+        <div class="dock-aura" aria-hidden="true"></div>
+        <div class="dock-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="dock-cover spin" id="dockCover"><div class="dock-groove" aria-hidden="true"></div><svg width="70" height="70" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+      </div>
       <div class="dock-reflect" aria-hidden="true"></div>
     </div>
     <div class="dock-title" id="dockTitle">还没有曲目</div>
@@ -115,6 +120,16 @@
     <div class="sheet-head"><div class="sheet-title glass-text">配色风格</div><div class="sheet-close" data-sheet-close role="button" tabindex="0">✕</div></div>
     <div class="sheet-sub" id="sheetSub">点选即换，本地记住你的选择</div>
     <div id="themeGrid"></div>
+  </div>
+</div>
+
+<!-- 专辑选择面板：把歌曲勾选加入/移出多张专辑，可就地新建 -->
+<div class="sheet" id="albumSheet" aria-hidden="true">
+  <div class="sheet-mask" data-album-close></div>
+  <div class="sheet-panel glass" role="dialog" aria-label="添加到专辑">
+    <div class="sheet-head"><div class="sheet-title glass-text">添加到专辑</div><div class="sheet-close" data-album-close role="button" tabindex="0">✕</div></div>
+    <div class="sheet-sub" id="albumSheetSub"></div>
+    <div class="pick-list" id="albumPick"></div>
   </div>
 </div>
 

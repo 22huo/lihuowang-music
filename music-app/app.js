@@ -165,7 +165,7 @@
     view: 'library', filter: 'all', grid: false, q: '', sort: 'recent',
     idx: 0, playing: false, playMode: 'loop', vol: 70, pos: 0, dragging: false,
     theme: 0, font: 0, colorMode: 'theme', persona: 0,
-    albumOpen: null, scope: null,
+    albumOpen: null, scope: null, addToIdx: null,
     local: [], demo: demoTracks(), playlists: [], albums: []
   };
   const audio = new Audio();
@@ -535,7 +535,7 @@
   function statCard(icon, v, l, c) { return `<div class="stat glass"><div class="si" style="background:${c}">${icon}</div><div><div class="sv">${v}</div><div class="sl">${l}</div></div></div>`; }
   function renderList(list) {
     if (!list.length) return `<div class="empty"><b>曲库还是空的</b>点击右上角「导入音乐」或把音频文件拖进来<br/>文件只保存在本机，不会上传</div>`;
-    return `<div class="track-head"><div>#</div><div>标题</div><div>艺术家</div><div>专辑</div><div>格式</div><div style="text-align:right">时长</div><div></div><div></div></div>` +
+    return `<div class="track-head"><div>#</div><div>标题</div><div>艺术家</div><div>专辑</div><div>格式</div><div style="text-align:right">时长</div><div></div><div></div><div></div></div>` +
       list.map((t, i) => {
         const realIdx = all().indexOf(t);
         const active = realIdx === state.idx;
@@ -546,11 +546,19 @@
           <div class="cell">${esc(t.artist)}</div><div class="cell">${esc(albumName(t.album) || '—')}</div>
           <div><span class="q-badge">${esc(t.format)}</span></div><div class="cell" style="text-align:right">${t.dur ? fmt(t.dur) : '--:--'}</div>
           <div class="heart ${t.fav ? 'on' : ''}" data-fav="${realIdx}">${t.fav ? '♥' : '♡'}</div>
+          <div class="alb-add" data-addalbum="${realIdx}" title="添加到专辑"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 8.6v6.8M8.6 12h6.8"/></svg></div>
           <div class="del-btn ${t.url ? '' : 'disabled'}" data-del="${realIdx}" title="删除">${t.url ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>' : ''}</div></div>`;
       }).join('');
   }
+  // 曲目归属：主专辑（t.album）+ 手动加入的 collections，一首歌可同属多张专辑
+  function trackCollections(t) { return Array.isArray(t.collections) ? t.collections : (t.collections = []); }
+  function inAlbum(t, name) {
+    if (!t || !name) return false;
+    if (albumName(t.album || '未归类') === name) return true;
+    return trackCollections(t).some(c => albumName(c) === name);
+  }
   // 专辑下所有曲目（按改名映射匹配，改名后依然归位）
-  function albumTracks(name) { return all().filter(t => albumName(t.album || '未归类') === name); }
+  function albumTracks(name) { return all().filter(t => inAlbum(t, name)); }
 
   // 专辑详情页：封面 + 播放全部 + 曲目列表（曲目点击即在该专辑范围内播放）
   function renderAlbumView(name) {
@@ -665,7 +673,7 @@
     const orderAll = playOrder();
     const posIn = Math.max(0, orderAll.indexOf(state.idx));
     const order = (state.playMode === 'shuffle' ? shuffleOrder(orderAll.length, posIn) : orderAll.slice(posIn, posIn + 5)).slice(0, 5);
-    $('queueList').innerHTML = order.map((gi, k) => { const q = list[gi]; return q ? `<div class="qrow ${gi === state.idx ? 'on' : ''}" data-q="${gi}"><span class="qn">${k + 1}</span><span class="qt">${esc(q.title)}</span><span class="qd">${q.dur ? fmt(q.dur) : '--:--'}</span></div>` : ''; }).join('');
+    $('queueList').innerHTML = order.map((gi, k) => { const q = list[gi]; return q ? `<div class="qrow ${gi === state.idx ? 'on' : ''}" data-q="${gi}"><span class="qn">${gi === state.idx && state.playing ? '<span class="eq"><i></i><i></i><i></i></span>' : k + 1}</span><span class="qt">${esc(q.title)}</span><span class="qd">${q.dur ? fmt(q.dur) : '--:--'}</span></div>` : ''; }).join('');
   }
   function shuffleOrder(n, cur) { const r = [cur]; const rest = Array.from({ length: n }, (_, i) => i).filter(i => i !== cur); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } return r.concat(rest); }
   function playIcon(s) { return svgIcon('play', s || 22); }
@@ -685,13 +693,23 @@
 
   function startSim() { stopSim(); simTimer = setInterval(() => { if (state.dragging) return; const t = all()[state.idx]; state.pos += 1; if (t && t.dur && state.pos >= t.dur) { next(); return; } renderPlayer(); }, 1000); }
   function stopSim() { if (simTimer) { clearInterval(simTimer); simTimer = null; } }
-  function play(i) {
-    if (typeof i === 'number' && i !== state.idx) state.pos = 0;
-    if (typeof i === 'number') state.idx = i;
+  // 当前已装入 <audio> 的曲目 id：暂停后继续播同一首时绝不重设 src
+  // （重设 src 会重新加载并把进度打回 0），只有换歌或明确要求重播才重置。
+  let audioLoadedId = null;
+  function play(i, restart) {
+    if (restart) state.pos = 0;
+    if (typeof i === 'number') {
+      if (i !== state.idx) state.pos = 0;
+      state.idx = i;
+    }
     state.dragging = false;
     const t = all()[state.idx];
-    if (t && t.url) { audio.src = t.url; audio.play().catch(() => {}); stopSim(); }
-    else startSim();
+    if (t && t.url) {
+      if (audioLoadedId !== t.id) { audio.src = t.url; audioLoadedId = t.id; }
+      if (restart) { try { audio.currentTime = 0; } catch (err) {} }
+      audio.play().catch(() => {});
+      stopSim();
+    } else startSim();
     state.playing = true;
     if (t) { t.plays = (t.plays || 0) + 1; if (t.url) Store.putTrack(t).catch(() => {}); }
     vizUpdate();
@@ -816,6 +834,7 @@
       .then(() => {
         const pos = state.local.indexOf(t);
         if (pos >= 0) state.local.splice(pos, 1);
+        if (audioLoadedId === t.id) audioLoadedId = null;
         state.playlists.forEach(p => { p.trackIds = (p.trackIds || []).filter(id => id !== t.id); Store.putPlaylist(p).catch(() => {}); });
         if (state.scope) { state.scope = state.scope.filter(id => id !== t.id); if (!state.scope.length) state.scope = null; }
         if (state.idx >= all().length) state.idx = Math.max(0, all().length - 1);
@@ -840,6 +859,7 @@
   }
 
   // 删除专辑：自建专辑直接移除；内置/自动生成的专辑加入隐藏列表。
+  // 曲目「手动加入」的归属同步清掉（主专辑不受影响）。
   function deleteAlbum(name) {
     if (!name) return Promise.resolve(0);
     const custom = (state.albums || []).find(a => a.name === name);
@@ -848,6 +868,11 @@
       state.albums = state.albums.filter(a => a.name !== name);
       jobs.push(Store.deleteAlbum(custom.id));
     }
+    all().forEach(t => {
+      const cols = trackCollections(t);
+      const kept = cols.filter(c => albumName(c) !== name);
+      if (kept.length !== cols.length) { t.collections = kept; if (t.url) jobs.push(Store.putTrack(t)); }
+    });
     const hidden = Array.from(new Set((state.hiddenAlbums || []).concat([name])));
     state.hiddenAlbums = hidden;
     jobs.push(Store.setMeta('hiddenAlbums', hidden));
@@ -872,13 +897,17 @@
     // 自建专辑直接改名
     const custom = (state.albums || []).find(a => a.name === oldName || albumName(a.name) === oldName);
     if (custom) { custom.name = newName; jobs.push(Store.putAlbum(custom)); }
-    // 曲目归属迁移
+    // 曲目归属迁移（主专辑 + 手动加入的 collections 一起迁移）。
+    // 注意：renames 映射在此行之前已写入，albumName(c) 对旧名会返回新名，
+    // 所以必须用原始名 c === oldName 判断，否则会漏迁移。
     all().forEach(t => {
       const base = t.album || '未归类';
-      if (base === oldName || albumName(base) === oldName) {
-        t.album = newName;
-        if (t.url) jobs.push(Store.putTrack(t));
-      }
+      const cols = trackCollections(t);
+      const hit = c => c === oldName || albumName(c) === oldName;
+      const colsChanged = cols.some(hit);
+      if (base === oldName || albumName(base) === oldName) t.album = newName;
+      if (colsChanged) t.collections = cols.map(c => hit(c) ? newName : c);
+      if ((base === oldName || albumName(base) === oldName || colsChanged) && t.url) jobs.push(Store.putTrack(t));
     });
     // 取消新名的隐藏状态，保留旧名隐藏（若曾隐藏）
     const hidden = (state.hiddenAlbums || []).filter(n => n !== newName);
@@ -887,6 +916,55 @@
     return Promise.all(jobs)
       .then(() => { render(); toast('专辑已改名：' + newName); return 1; })
       .catch(() => { toast('改名失败'); return 0; });
+  }
+
+  // ===== 把歌曲加入多张专辑：勾选式选择面板 =====
+  // 曲目行的「＋专辑」按钮打开；主专辑不可在此移出（灰色标记），其余专辑随意勾选。
+  function toggleTrackAlbum(i, name) {
+    const t = all()[i];
+    if (!t || !name) return Promise.resolve(false);
+    if (albumName(t.album || '未归类') === name) { toast('「' + name + '」是本曲主专辑'); return Promise.resolve(false); }
+    const cols = trackCollections(t).filter(c => albumName(c) !== name);
+    const removed = cols.length !== t.collections.length;
+    if (!removed) cols.push(name);
+    t.collections = cols;
+    const persist = t.url ? Store.putTrack(t).catch(() => {}) : Promise.resolve();
+    return persist.then(() => {
+      renderAlbumPick(); render();
+      toast((removed ? '已移出专辑：' : '已加入专辑：') + name);
+      return !removed;
+    });
+  }
+  function renderAlbumPick() {
+    const box = $('albumPick'); if (!box) return;
+    const t = all()[state.addToIdx];
+    const sub = $('albumSheetSub');
+    if (sub) sub.textContent = t ? '《' + t.title + '》· 点选加入或移出，可同属多张专辑' : '';
+    const albs = dedupAlbums();
+    box.innerHTML = '<button type="button" class="pick-new" data-pick-new>＋ 新建专辑</button>' +
+      albs.map(a => {
+        const on = inAlbum(t, a.name);
+        const main = t && albumName(t.album || '未归类') === a.name;
+        return '<button type="button" class="pick-row' + (on ? ' on' : '') + '"' +
+          (main ? ' disabled' : '') + ' data-pick-album="' + esc(a.name) + '">' +
+          '<span class="pick-chip" style="background:linear-gradient(135deg,' + a.c1 + ',' + a.c2 + ')">' + svgIcon('emblem', 13) + '</span>' +
+          '<span class="pick-name">' + esc(a.name) + '</span>' +
+          '<span class="pick-meta">' + (main ? '主专辑' : albumTracks(a.name).length + ' 首') + '</span>' +
+          '<span class="pick-tick">' + (on ? '✓' : '') + '</span></button>';
+      }).join('');
+  }
+  function openAlbumPicker(i) {
+    if (!all()[i]) return;
+    state.addToIdx = i;
+    renderAlbumPick();
+    const s = $('albumSheet'); if (!s) return;
+    s.classList.add('show');
+    try { s.setAttribute('aria-hidden', 'false'); } catch (e) {}
+  }
+  function closeAlbumPicker() {
+    const s = $('albumSheet'); if (!s) return;
+    s.classList.remove('show');
+    try { s.setAttribute('aria-hidden', 'true'); } catch (e) {}
   }
 
   function openPlayer() {
@@ -936,7 +1014,18 @@
       if (sw) { const v = sw.getAttribute('data-theme-i'); if (v !== null && v !== undefined) pickTheme(+v); }
     });
   }
-  document.addEventListener('keydown', e => { if (e && e.key === 'Escape') closeThemeSheet(); });
+  document.addEventListener('keydown', e => { if (e && e.key === 'Escape') { closeThemeSheet(); closeAlbumPicker(); } });
+  // 专辑选择面板：遮罩/关闭按钮收起；点选行加入/移出；可就地新建专辑
+  const albumSheet = $('albumSheet');
+  if (albumSheet && typeof albumSheet.addEventListener === 'function') {
+    albumSheet.addEventListener('click', e => {
+      const t = e && e.target; if (!t || typeof t.closest !== 'function') return;
+      if (t.closest('[data-album-close]')) { closeAlbumPicker(); return; }
+      if (t.closest('[data-pick-new]')) { const n = winPrompt('输入新专辑名称：', ''); if (n) createAlbum(n).then(a => { if (a) renderAlbumPick(); }); return; }
+      const row = t.closest('[data-pick-album]');
+      if (row) toggleTrackAlbum(state.addToIdx, row.getAttribute('data-pick-album'));
+    });
+  }
   bindTap($('moodBtn'), () => {
     const on = state.colorMode !== 'emotion';
     setColorMode(on ? 'emotion' : 'theme'); savePrefs();
@@ -1010,7 +1099,7 @@
   $('file').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
   audio.addEventListener('timeupdate', () => { if (state.dragging) return; const t = all()[state.idx]; if (t && t.url && state.playing) { state.pos = audio.currentTime; renderPlayer(); } });
   audio.addEventListener('ended', () => {
-    if (state.playMode === 'single') { state.pos = 0; play(state.idx); return; }
+    if (state.playMode === 'single') { play(state.idx, true); return; }
     next();
   });
 
@@ -1028,14 +1117,26 @@
     const playAlb = e.target.closest('[data-playalbum]'); if (playAlb) { playAlbum(state.albumOpen); return; }
     const openAlb = e.target.closest('[data-album]'); if (openAlb) { openAlbum(openAlb.dataset.album); return; }
     const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); const i = +del.dataset.del; const t = all()[i]; if (t && t.url && winConfirm('确定删除「' + t.title + '」吗？此操作不可恢复。')) deleteTrack(i); return; }
+    const addAlb = e.target.closest('[data-addalbum]'); if (addAlb) { e.stopPropagation(); openAlbumPicker(+addAlb.dataset.addalbum); return; }
     const q = e.target.closest('[data-q]'); if (q) { play(+q.dataset.q); renderContent(); openPlayer(); return; }
     const track = e.target.closest('[data-play]'); if (track) {
       const i = +track.dataset.play;
       // 专辑页内点歌 → 播放范围锁定在这张专辑，切歌不串到别的专辑
       if (state.albumOpen) state.scope = albumTracks(state.albumOpen).map(t => t.id);
-      if (i === state.idx && state.playing) { openPlayer(); } else { play(i); renderContent(); openPlayer(); }
+      // 单击只负责播放：点当前播放中的曲目则进入播放页；重播同一首从头开始
+      if (i === state.idx && state.playing) openPlayer();
+      else { play(i, i === state.idx); renderContent(); }
       return;
     }
+  });
+  // 双击歌曲：播放并进入全屏播放页（手机上的「双击」= 快速再点一次，同样生效）
+  document.addEventListener('dblclick', e => {
+    const track = e.target.closest('[data-play]');
+    if (!track) return;
+    const i = +track.dataset.play;
+    if (state.albumOpen) state.scope = albumTracks(state.albumOpen).map(t => t.id);
+    if (i !== state.idx || !state.playing) { play(i, i === state.idx); renderContent(); }
+    openPlayer();
   });
 
   // 拖拽导入
@@ -1069,6 +1170,7 @@
     loadLibrary, grad, deleteTrack, createAlbum, deleteAlbum, renameAlbum, dedupAlbums, cycleMode,
     viz, vizStart, vizStop, vizUpdate, vizInitAudio, vizDraw, setColorMode, colorPair, mood,
     svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder, audio, seekBy,
-    renderThemeGrid, openThemeSheet, closeThemeSheet, pickTheme
+    renderThemeGrid, openThemeSheet, closeThemeSheet, pickTheme,
+    trackCollections, inAlbum, toggleTrackAlbum, openAlbumPicker, closeAlbumPicker, renderAlbumPick
   };
 })();

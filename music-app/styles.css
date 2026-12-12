@@ -150,7 +150,7 @@ html[data-persona="mono"] .logo::after{border-radius:9px;border-style:dashed}
 select{font-family:var(--font);font-size:11.5px;color:var(--ink-2);background:var(--glass-2);border:1px solid var(--line);border-radius:9px;padding:6px 10px;outline:none;cursor:pointer}
 
 /* 歌曲表 */
-.track-head,.track{display:grid;grid-template-columns:34px 1fr 118px 128px 74px 62px 30px 26px;align-items:center;gap:8px}
+.track-head,.track{display:grid;grid-template-columns:34px 1fr 118px 128px 74px 62px 30px 26px 26px;align-items:center;gap:8px}
 .track-head{padding:8px 10px;font-size:10.5px;color:var(--muted);border-bottom:1px solid var(--line-2)}
 .track{padding:8px 10px;border-radius:12px;transition:.16s;cursor:pointer;border:1px solid transparent}
 .track:hover{background:var(--glass-3);transform:translateY(-1px);box-shadow:0 6px 16px rgba(120,150,190,.14)}
@@ -169,6 +169,10 @@ select{font-family:var(--font);font-size:11.5px;color:var(--ink-2);background:va
 .del-btn{width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);opacity:.55;transition:.18s}
 .del-btn:hover{color:#fff;background:linear-gradient(135deg,var(--pink),var(--pink-d));opacity:1;transform:scale(1.08)}
 .del-btn.disabled{opacity:.12;cursor:default;pointer-events:none}
+/* 添加到专辑：圆形加号，悬停点亮主题色 */
+.alb-add{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);opacity:.55;transition:.18s}
+.alb-add:hover{color:#fff;background:linear-gradient(135deg,var(--blue),var(--pink));opacity:1;transform:scale(1.1);box-shadow:0 4px 10px rgba(143,184,222,.4)}
+.alb-add svg{pointer-events:none}
 .empty{padding:40px;text-align:center;color:var(--muted);font-size:12px;line-height:1.9}
 .empty b{display:block;color:var(--ink-2);font-size:14px;margin-bottom:6px}
 
@@ -210,9 +214,12 @@ select{font-family:var(--font);font-size:11.5px;color:var(--ink-2);background:va
 .dock-halo{position:absolute;left:50%;top:calc(18% + 2px);width:min(74%,270px);height:min(74%,270px);transform:translate(-50%,0);z-index:0;pointer-events:none;
   border-radius:50%;border:1px solid var(--line);opacity:.5;
   box-shadow:0 0 0 14px rgba(255,255,255,.05),0 0 0 30px rgba(255,255,255,.03),inset 0 0 60px var(--blue-soft)}
-.dock>*:not(.dock-bg):not(.dock-glow):not(.dock-halo){position:relative;z-index:1}
+.dock>*:not(.dock-bg):not(.dock-glow):not(.dock-halo):not(.dock-parts){position:relative;z-index:1}
 .dock-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink-2);margin-bottom:6px}
 .dock-stage{position:relative;display:flex;flex-direction:column;align-items:center;flex:none;transform:scale(calc(1 + var(--beat,0) * .045));transition:transform .09s linear}
+/* 唱片外框：包住封面与三层动效装饰，随封面尺寸自适应 */
+.dock-disc{position:relative;display:flex;margin:8px auto 0;border-radius:50%}
+.dock-disc .dock-cover{margin:0}
 .dock-cover{width:190px;height:190px;border-radius:50%;margin:8px auto 0;position:relative;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;
   box-shadow:0 0 0 8px rgba(255,255,255,.34),0 20px 44px rgba(120,150,190,.34),inset 0 2px 4px rgba(255,255,255,.5),
              0 0 44px calc(var(--beat,0) * 22px) var(--blue-soft)}
@@ -363,9 +370,10 @@ html[data-persona="mono"] .dock-cover.spin{animation:none}
   .stat .si{width:30px;height:30px;border-radius:9px}
   .stat .sv{font-size:16px}.stat .sl{font-size:9.5px}
   .section{padding:14px 12px}
-  .track-head,.track{grid-template-columns:24px 1fr 40px 26px 24px;gap:5px}
+  .track-head,.track{grid-template-columns:22px 1fr 42px 24px 24px 24px;gap:5px}
   .track-head> :nth-child(3),.track-head> :nth-child(4),.track-head> :nth-child(5),
   .track> :nth-child(3),.track> :nth-child(4),.track> :nth-child(5){display:none}
+  .alb-add{opacity:.85}
   .del-btn{opacity:.85}
   .alb-acts{opacity:.9}
   .edit-album,.del-album{width:24px;height:24px}
@@ -389,7 +397,8 @@ html[data-persona="mono"] .dock-cover.spin{animation:none}
   .dock.show{display:flex}
   .dock-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink-2);margin-bottom:6px}
   .dock-close{cursor:pointer;color:var(--blue-d);font-weight:600;padding:4px 8px}
-  .dock-cover{width:min(58vw,232px);height:min(58vw,232px);margin:14px auto 0}
+  .dock-disc{margin:14px auto 0}
+  .dock-cover{width:min(58vw,232px);height:min(58vw,232px)}
   .dock-halo{top:64px;width:min(62vw,248px);height:min(62vw,248px)}
   .dock-reflect{width:min(46vw,180px);height:26px}
   .dock .queue{display:none}
@@ -730,3 +739,85 @@ html[data-persona="night"] .cover,html[data-persona="night"] .pl .pa,html[data-p
 html[data-persona="night"] .cover svg{filter:drop-shadow(0 0 6px rgba(111,211,232,.85))}
 html[data-persona="firework"] .brand-name{filter:drop-shadow(0 2px 9px rgba(242,127,191,.5))}
 html[data-persona="night"] .brand-name{filter:drop-shadow(0 0 9px rgba(111,211,232,.5))}
+
+/* =========================================================
+   播放页动感增强：旋转光环 / 节拍扩散环 / 唱片纹路 / 漂浮粒子
+   / 播放键呼吸 / 队列均衡器 / 进度拖把发光
+   全部只依赖 CSS 动画与 --beat 变量，暂停即停，零额外性能开销
+   ========================================================= */
+/* 唱片纹路：密纹圈住中心标签，随唱片一起旋转，像真黑胶 */
+.dock-groove{position:absolute;inset:7px;border-radius:inherit;pointer-events:none;z-index:1;opacity:.55;mix-blend-mode:multiply;
+  background:repeating-radial-gradient(circle at 50% 50%,rgba(12,16,28,.13) 0 1.6px,transparent 1.6px 7px);
+  -webkit-mask:radial-gradient(circle,transparent 25px,#000 27px);mask:radial-gradient(circle,transparent 25px,#000 27px)}
+html.dark-theme .dock-groove{opacity:.22;mix-blend-mode:normal}
+.dock-cover svg{position:relative;z-index:2}
+/* 旋转光环：唱片外一圈主题色流光，播放时转动 */
+.dock-aura{position:absolute;inset:-13px;border-radius:inherit;pointer-events:none;z-index:4;
+  background:conic-gradient(from 0deg,var(--blue),var(--pink) 28%,transparent 44%,var(--pink) 60%,var(--blue) 82%,var(--blue));
+  -webkit-mask:radial-gradient(circle,transparent 93%,#000 96.5%);
+  mask:radial-gradient(circle,transparent 93%,#000 96.5%);
+  opacity:0;transition:opacity .5s ease;animation:auraSpin 8s linear infinite;animation-play-state:paused}
+.dock.playing .dock-aura{opacity:.9;animation-play-state:running}
+@keyframes auraSpin{to{transform:rotate(360deg)}}
+/* 节拍扩散环：三层圆环轮流从唱片边缘扩散出去 */
+.dock-rings{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3}
+.dock-rings i{position:absolute;inset:0;border-radius:inherit;border:1.5px solid var(--blue-l);opacity:0;transform:scale(.9)}
+.dock.playing .dock-rings i{animation:ringPulse 2.4s cubic-bezier(.2,.6,.35,1) infinite}
+.dock-rings i:nth-child(2){animation-delay:.8s}
+.dock-rings i:nth-child(3){animation-delay:1.6s}
+@keyframes ringPulse{0%{transform:scale(.9);opacity:.5}75%{opacity:.08}100%{transform:scale(1.45);opacity:0}}
+/* 漂浮粒子：播放时点点星光从面板底部缓缓升起 */
+.dock-parts{position:absolute;inset:0;border-radius:var(--r);overflow:hidden;z-index:0;pointer-events:none}
+.dock-parts i{position:absolute;bottom:-8px;left:var(--px,50%);width:5px;height:5px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,var(--pink-l),transparent 70%);animation:partFloat 8s linear infinite;animation-play-state:paused}
+.dock.playing .dock-parts i{animation-play-state:running}
+.dock-parts i:nth-child(1){--px:9%;animation-duration:7.6s}
+.dock-parts i:nth-child(2){--px:19%;animation-duration:9.4s;animation-delay:-2.2s;width:4px;height:4px}
+.dock-parts i:nth-child(3){--px:29%;animation-duration:6.8s;animation-delay:-4.5s}
+.dock-parts i:nth-child(4){--px:39%;animation-duration:10.2s;animation-delay:-1.2s;width:3.5px;height:3.5px}
+.dock-parts i:nth-child(5){--px:50%;animation-duration:7.9s;animation-delay:-5.8s;background:radial-gradient(circle,var(--blue-l),transparent 70%)}
+.dock-parts i:nth-child(6){--px:60%;animation-duration:9s;animation-delay:-3.1s;width:4px;height:4px;background:radial-gradient(circle,var(--blue-l),transparent 70%)}
+.dock-parts i:nth-child(7){--px:70%;animation-duration:6.5s;animation-delay:-6.4s}
+.dock-parts i:nth-child(8){--px:79%;animation-duration:8.7s;animation-delay:-.9s;width:3.5px;height:3.5px}
+.dock-parts i:nth-child(9){--px:88%;animation-duration:9.9s;animation-delay:-4s;background:radial-gradient(circle,var(--blue-l),transparent 70%)}
+.dock-parts i:nth-child(10){--px:95%;animation-duration:7.2s;animation-delay:-2.7s;width:4px;height:4px}
+@keyframes partFloat{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:.85}100%{transform:translateY(-58vh) scale(1.05);opacity:0}}
+/* 播放键呼吸：所有个性下播放中都轻轻脉动 */
+.dock.playing .ctrl.play{animation:playPulse 1.7s ease-in-out infinite}
+@keyframes playPulse{0%,100%{box-shadow:0 12px 28px rgba(120,150,190,.46),0 0 0 6px rgba(255,255,255,.45),inset 0 1px 1px rgba(255,255,255,.55)}50%{box-shadow:0 14px 36px rgba(120,150,190,.62),0 0 26px var(--blue-soft),0 0 0 8px rgba(255,255,255,.4),inset 0 1px 1px rgba(255,255,255,.55)}}
+/* 播放队列当前曲：序号换成跳动的小均衡器 */
+.qrow .eq{display:inline-flex;align-items:flex-end;gap:1.6px;height:12px}
+.qrow .eq i{width:2.6px;border-radius:1px;background:var(--blue-d);animation:eqDance .66s ease-in-out infinite alternate}
+.qrow .eq i:nth-child(2){animation-delay:-.24s;animation-duration:.52s}
+.qrow .eq i:nth-child(3){animation-delay:-.44s;animation-duration:.8s}
+@keyframes eqDance{0%{height:3px}100%{height:12px}}
+/* 进度拖把随节拍发光：--beat 由律动回写在 #dock 上，进度条在面板内自然继承 */
+#progress::-webkit-slider-thumb{box-shadow:0 1px 6px rgba(120,150,190,.45),0 0 calc(3px + var(--beat,0) * 10px) 1px var(--pink-soft)}
+#progress::-moz-range-thumb{box-shadow:0 1px 6px rgba(120,150,190,.45),0 0 calc(3px + var(--beat,0) * 10px) 1px var(--pink-soft)}
+/* 方形唱片个性：光环与扩散环跟着变方 */
+html[data-persona="ink"] .dock-disc{border-radius:26px}
+html[data-persona="mono"] .dock-disc{border-radius:22px}
+html[data-persona="gold"] .dock-disc{border-radius:30px}
+/* 极简个性：收掉新增光效，保持素净 */
+html[data-persona="mono"] .dock-aura,html[data-persona="mono"] .dock-parts,html[data-persona="mono"] .dock-rings{display:none}
+
+/* =========================================================
+   专辑选择面板：把歌曲勾选加入/移出多张专辑
+   ========================================================= */
+.pick-list{display:flex;flex-direction:column;gap:8px}
+.pick-new{width:100%;padding:11px;border-radius:13px;cursor:pointer;font-family:var(--font);font-size:12.5px;font-weight:700;
+  color:var(--blue-d);border:1.5px dashed var(--line-2);background:var(--glass-3);transition:.18s}
+.pick-new:hover{border-color:var(--blue);background:var(--blue-soft);transform:translateY(-1px)}
+.pick-row{display:flex;align-items:center;gap:11px;width:100%;padding:9px 12px;border-radius:13px;cursor:pointer;
+  font-family:var(--font);font-size:12.5px;color:var(--ink);border:1px solid var(--line);background:var(--glass-2);transition:.18s;text-align:left}
+.pick-row:hover:not(:disabled){transform:translateY(-1px);box-shadow:var(--sh)}
+.pick-row.on{border-color:var(--blue);background:linear-gradient(135deg,var(--blue-soft),var(--pink-soft));box-shadow:0 0 0 2px var(--blue-soft)}
+.pick-row:disabled{opacity:.62;cursor:default}
+.pick-chip{width:30px;height:30px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;
+  box-shadow:0 4px 10px rgba(120,150,190,.28),inset 0 1px 1px rgba(255,255,255,.5)}
+.pick-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.pick-meta{font-size:10.5px;color:var(--muted);flex:none}
+.pick-tick{width:18px;height:18px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:#fff;background:linear-gradient(135deg,var(--blue),var(--pink));opacity:0;transform:scale(.5);transition:.18s}
+.pick-row.on .pick-tick{opacity:1;transform:scale(1)}
+@media(max-width:520px){.pick-list{gap:7px}.pick-row{padding:8px 10px}}
