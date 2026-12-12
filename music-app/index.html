@@ -92,6 +92,7 @@
     <div class="pbar"><span class="t" id="curTime">00:00</span><input type="range" id="progress" min="0" max="100" value="0" step="0.1" /><span class="t r" id="durTime">00:00</span></div>
     <div class="vol"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
       <input type="range" id="volume" min="0" max="100" value="70" /></div>
+    <button class="fx-open" id="fxOpen" title="音质与音效"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 5v14"/></svg><span>音质</span><i class="fx-dot" id="fxDot"></i></button>
     <div class="queue"><h3>播放队列</h3><div id="queueList"></div></div>
   </aside>
 
@@ -130,6 +131,16 @@
     <div class="sheet-head"><div class="sheet-title glass-text">添加到专辑</div><div class="sheet-close" data-album-close role="button" tabindex="0">✕</div></div>
     <div class="sheet-sub" id="albumSheetSub"></div>
     <div class="pick-list" id="albumPick"></div>
+  </div>
+</div>
+
+<!-- 音质与音效面板：立体回响 / 人声增强 / 3D 环绕 / 低音增强 / 均衡器 -->
+<div class="sheet" id="fxSheet" aria-hidden="true">
+  <div class="sheet-mask" data-fx-close></div>
+  <div class="sheet-panel glass" role="dialog" aria-label="音质与音效">
+    <div class="sheet-head"><div class="sheet-title glass-text">音质与音效</div><div class="sheet-close" data-fx-close role="button" tabindex="0">✕</div></div>
+    <div class="sheet-sub">本地实时音效处理，随开随停、即点即生效</div>
+    <div class="fx-body" id="fxBody"></div>
   </div>
 </div>
 

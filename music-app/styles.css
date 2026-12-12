@@ -878,3 +878,41 @@ html[data-persona="mono"] .dock-aura,html[data-persona="mono"] .dock-parts,html[
 @media(max-width:860px){
   .dock-max{display:none}
 }
+
+/* =========================================================
+   音质与音效：入口按钮 + 音效面板
+   ========================================================= */
+.fx-open{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:7px 13px;border-radius:10px;cursor:pointer;
+  font-family:var(--font);font-size:11.5px;font-weight:600;color:var(--ink-2);
+  border:1px solid var(--line);background:var(--glass-2);transition:.18s}
+.fx-open:hover{border-color:var(--blue);color:var(--blue-d);transform:translateY(-1px);box-shadow:var(--sh)}
+.fx-open .fx-dot{width:6px;height:6px;border-radius:50%;background:transparent;transition:.18s}
+.fx-open .fx-dot.on{background:linear-gradient(135deg,var(--blue),var(--pink));box-shadow:0 0 8px var(--blue-soft)}
+.fx-body{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.fx-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:13px;cursor:pointer;
+  border:1px solid var(--line);background:var(--glass-2);transition:.18s}
+.fx-row:hover{transform:translateY(-1px);box-shadow:var(--sh)}
+.fx-row.on{border-color:var(--blue);background:linear-gradient(135deg,var(--blue-soft),var(--pink-soft))}
+.fx-ic{width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:17px;
+  background:var(--glass-3);box-shadow:inset 0 1px 1px rgba(255,255,255,.5)}
+.fx-info{flex:1;min-width:0}
+.fx-name{font-family:var(--font);font-size:13px;font-weight:700;color:var(--ink)}
+.fx-desc{font-family:var(--font);font-size:10.5px;color:var(--muted);margin-top:2px}
+.fx-switch{width:42px;height:24px;border-radius:13px;flex:none;position:relative;background:var(--line-2);transition:.2s;cursor:pointer}
+.fx-switch i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:.2s}
+.fx-switch.on{background:linear-gradient(135deg,var(--blue),var(--pink))}
+.fx-switch.on i{left:20px}
+.fx-slider{display:flex;align-items:center;gap:10px;padding:2px 14px 10px;transition:opacity .2s}
+.fx-slider.off{opacity:.38;pointer-events:none}
+.fx-slider input[type=range]{flex:1}
+.fx-amt{font-size:10.5px;color:var(--muted);width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.fx-eq-title{font-family:var(--font);font-size:11px;color:var(--muted);margin-top:10px;letter-spacing:1px}
+.fx-eq{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.fx-eq-chip{border:1px solid var(--line);background:var(--glass-2);border-radius:9px;padding:6px 14px;cursor:pointer;
+  font-family:var(--font);font-size:11.5px;color:var(--ink-2);transition:.16s}
+.fx-eq-chip:hover{border-color:var(--blue);color:var(--blue-d)}
+.fx-eq-chip.on{border-color:transparent;color:#fff;background:linear-gradient(135deg,var(--blue),var(--blue-d));font-weight:600;box-shadow:0 4px 12px rgba(79,141,255,.35)}
+@media(max-width:520px){
+  .fx-row{padding:10px 12px}.fx-ic{width:30px;height:30px;font-size:15px}
+  .fx-name{font-size:12.5px}
+}

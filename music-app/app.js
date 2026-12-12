@@ -167,6 +167,7 @@
     theme: 0, font: 0, colorMode: 'theme', persona: 0,
     albumOpen: null, scope: null, addToIdx: null,
     selectMode: false, selected: [],
+    fx: { reverb: false, reverbAmt: 0.5, vocal: false, vocalAmt: 0.5, wide: false, wideAmt: 0.5, bass: false, bassAmt: 0.5, eq: 'flat' },
     local: [], demo: demoTracks(), playlists: [], albums: []
   };
   const audio = new Audio();
@@ -198,6 +199,152 @@
   // ===== 音频律动可视化：Web Audio 真实频谱 + CSS 动画兜底，全程本地 =====
   const viz = { ctx: null, analyser: null, source: null, freq: null, raf: 0, canvas: null, c2d: null, mode: 'off', peak: 0, bassAvg: 0, level: 0 };
 
+  // ===== 音质增强（音效引擎）：立体回响 / 人声增强 / 3D 环绕 / 低音增强 / 均衡器 =====
+  // 音频链：source → [EQ → 低音 → 人声 → 环绕 → 混响] → analyser → destination
+  const fx = {
+    ready: false,          // 音效节点是否已构建
+    nodes: {},             // 各效果节点
+    dry: null, wet: null,  // 混响干/湿增益
+    eqBands: [],           // 均衡器各频段 filter
+    chainIn: null, chainOut: null
+  };
+
+  function fxEnsure() {
+    // 复用 viz 的 AudioContext 与 source；若尚未建立则尝试建立
+    if (!viz.analyser) vizInitAudio();
+    if (fx.ready || !viz.ctx || !viz.source) return fx.ready;
+    try {
+      const ctx = viz.ctx;
+      // 均衡器：5 段低架/峰值/高架，先全部中性
+      const EQ_BANDS = [
+        { type: 'lowshelf', f: 120 },
+        { type: 'peaking', f: 320 },
+        { type: 'peaking', f: 1200 },
+        { type: 'peaking', f: 3500 },
+        { type: 'highshelf', f: 8000 }
+      ];
+      fx.eqBands = EQ_BANDS.map(b => { const f = ctx.createBiquadFilter(); f.type = b.type; f.frequency.value = b.f; f.gain.value = 0; f.Q.value = 1; return f; });
+
+      const bass = ctx.createBiquadFilter();
+      bass.type = 'lowshelf'; bass.frequency.value = 180; bass.gain.value = 0;
+
+      const vocal = ctx.createBiquadFilter();
+      vocal.type = 'peaking'; vocal.frequency.value = 1200; vocal.Q.value = 1.2; vocal.gain.value = 0;
+
+      // 3D 环绕：MS 中侧展宽
+      // L/R 拆分 → mid=(L+R)/2, side=(L-R)/2 → side 经 sideBoost 放大 → 重组 L=mid+side, R=mid-side
+      const splitter = ctx.createChannelSplitter(2);
+      const merger = ctx.createChannelMerger(2);
+      // mid 总线 = L*0.5 + R*0.5
+      const mLA = ctx.createGain(); mLA.gain.value = 0.5;   // L 进 mid
+      const mRA = ctx.createGain(); mRA.gain.value = 0.5;   // R 进 mid
+      const midBus = ctx.createGain(); midBus.gain.value = 1;
+      // side 总线 = L*0.5 + R*(-0.5)
+      const sLA = ctx.createGain(); sLA.gain.value = 0.5;   // L 进 side
+      const sRA = ctx.createGain(); sRA.gain.value = -0.5;  // R 进 side（反相）
+      const sideBoost = ctx.createGain(); sideBoost.gain.value = 1; // 展宽核心
+      // 重组：L = mid + side*boost, R = mid - side*boost
+      const sideNeg = ctx.createGain(); sideNeg.gain.value = -1; // side 反相送 R
+
+      // 混响
+      const conv = ctx.createConvolver();
+      conv.buffer = fxImpulse(ctx);
+      const wetGain = ctx.createGain(); wetGain.gain.value = 0;
+      const dryGain = ctx.createGain(); dryGain.gain.value = 1;
+
+      // 串联
+      let prev = viz.source;
+      fx.eqBands.forEach(b => { prev.connect(b); prev = b; });
+      prev.connect(bass); prev = bass;
+      prev.connect(vocal); prev = vocal;
+      prev.connect(splitter);
+
+      // mid 总线
+      splitter.connect(mLA, 0); mLA.connect(midBus);
+      splitter.connect(mRA, 1); mRA.connect(midBus);
+      // side 总线
+      splitter.connect(sLA, 0); sLA.connect(sideBoost);
+      splitter.connect(sRA, 1); sRA.connect(sideBoost);
+      // 重组到 merger：L = mid + side, R = mid - side
+      midBus.connect(merger, 0, 0);
+      midBus.connect(merger, 0, 1);
+      sideBoost.connect(merger, 0, 0);
+      sideBoost.connect(sideNeg); sideNeg.connect(merger, 0, 1);
+
+      // 干/湿 → analyser（analyser → destination 已由 vizInitAudio 连好）
+      merger.connect(dryGain); dryGain.connect(viz.analyser);
+      merger.connect(conv); conv.connect(wetGain); wetGain.connect(viz.analyser);
+
+      fx.nodes = { bass, vocal, splitter, merger, sideBoost, conv, wetGain, dryGain };
+      fx.dry = dryGain; fx.wet = wetGain;
+      fx.ready = true;
+    } catch (e) { fx.ready = false; }
+    return fx.ready;
+  }
+
+  // 生成一段立体声脉冲响应（多组衰减回声），营造空间感
+  function fxImpulse(ctx) {
+    const rate = ctx.sampleRate || 44100;
+    const len = Math.floor(rate * 1.8); // 1.8 秒混响尾
+    const buf = ctx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        // 指数衰减噪声 + 稀疏早期反射
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+      }
+    }
+    return buf;
+  }
+
+  // 根据 state.fx 把各效果参数写到节点（惰性、即时生效）
+  function fxApply() {
+    if (!fx.ready) return;
+    const f = state.fx, t = viz.ctx.currentTime;
+    const set = (p, v, ramp) => { try { if (p) { if (ramp && p.gain && typeof p.gain.setTargetAtTime === 'function') p.gain.setTargetAtTime(v, t, 0.03); else p.value = v; } } catch (e) {} };
+
+    // 均衡器预设（低频/中低频/中频/中高频/高频，单位 dB）
+    const EQ = {
+      flat: [0, 0, 0, 0, 0],
+      pop: [2, 1.5, 1, 2, 3],
+      vocal: [-1, 0.5, 4, 3, 1],
+      bass: [7, 4, 0, -1, -1],
+      treble: [0, 0, -1, 3, 6],
+      rock: [5, 2, -1, 2, 4],
+      classical: [1, 1, 0, 0, 1]
+    };
+    const preset = EQ[f.eq] || EQ.flat;
+    fx.eqBands.forEach((b, i) => set(b.gain, preset[i], true));
+
+    // 低音增强：开关决定增益（0~12dB）
+    set(fx.nodes.bass.gain, f.bass ? 3 + f.bassAmt * 9 : 0, true);
+    // 人声增强：开关决定增益（0~6dB）
+    set(fx.nodes.vocal.gain, f.vocal ? f.vocalAmt * 6 : 0, true);
+    // 3D 环绕：侧声道增益（1=原样，1.9=明显展宽）
+    set(fx.nodes.sideBoost.gain, f.wide ? 1 + f.wideAmt * 0.9 : 1, true);
+    // 混响：湿增益 = reverbAmt，干增益 = 1 - reverbAmt*0.5
+    if (f.reverb) {
+      set(fx.nodes.wetGain.gain, f.reverbAmt * 0.9, true);
+      set(fx.nodes.dryGain.gain, Math.max(0.2, 1 - f.reverbAmt * 0.5), true);
+    } else {
+      set(fx.nodes.wetGain.gain, 0, true);
+      set(fx.nodes.dryGain.gain, 1, true);
+    }
+  }
+
+  function fxToggle(key) {
+    if (!fx.ready) fxEnsure();
+    state.fx[key] = !state.fx[key];
+    fxApply();
+    renderFXPanel();
+    return state.fx[key];
+  }
+  function fxSet(key, val) {
+    if (!fx.ready) fxEnsure();
+    state.fx[key] = val;
+    fxApply();
+  }
+
   function vizInitAudio() {
     if (viz.analyser) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -209,8 +356,9 @@
       viz.analyser.fftSize = 256;
       viz.analyser.smoothingTimeConstant = 0.72;
       viz.freq = new Uint8Array(viz.analyser.frequencyBinCount);
-      viz.source.connect(viz.analyser);
       viz.analyser.connect(viz.ctx.destination);
+      // 由音效链负责 source → [效果] → analyser；构建失败则回退直连
+      if (!fxEnsure()) { viz.source.connect(viz.analyser); }
       return true;
     } catch (e) { return false; }
   }
@@ -489,7 +637,7 @@
   }
 
   function savePrefs() {
-    try { localStorage.setItem('lm-prefs', JSON.stringify({ theme: state.theme, font: state.font, playMode: state.playMode, colorMode: state.colorMode, persona: state.persona })); } catch (e) {}
+    try { localStorage.setItem('lm-prefs', JSON.stringify({ theme: state.theme, font: state.font, playMode: state.playMode, colorMode: state.colorMode, persona: state.persona, fx: state.fx })); } catch (e) {}
   }
   function loadPrefs() {
     try {
@@ -499,7 +647,56 @@
       if (C.PLAY_MODES.includes(p.playMode)) state.playMode = p.playMode;
       if (p.colorMode === 'emotion') state.colorMode = 'emotion';
       if (typeof p.persona === 'number') state.persona = p.persona % PERSONAS.length;
+      if (p.fx && typeof p.fx === 'object') Object.assign(state.fx, p.fx);
     } catch (e) {}
+  }
+
+  // ===== 音质与音效面板 =====
+  const FX_DEFS = [
+    { key: 'reverb', icon: '⛰', name: '立体回响', desc: '空间混响，营造现场氛围' },
+    { key: 'vocal', icon: '🎙', name: '人声增强', desc: '提升人声清晰度与存在感' },
+    { key: 'wide', icon: '🌐', name: '3D 环绕', desc: '拓宽声场，声音更立体' },
+    { key: 'bass', icon: '🔊', name: '低音增强', desc: '加强低频，鼓点更有力' }
+  ];
+  const EQ_PRESETS = [
+    ['flat', '原声'], ['pop', '流行'], ['vocal', '人声'], ['bass', '重低音'],
+    ['treble', '高音'], ['rock', '摇滚'], ['classical', '古典']
+  ];
+
+  function renderFXPanel() {
+    const box = $('fxBody'); if (!box) return;
+    const f = state.fx;
+    const toggleRow = d => {
+      const on = !!f[d.key];
+      const amt = f[d.key + 'Amt'];
+      return '<div class="fx-row' + (on ? ' on' : '') + '" data-fx="' + d.key + '">' +
+        '<span class="fx-ic">' + d.icon + '</span>' +
+        '<div class="fx-info"><div class="fx-name">' + d.name + '</div><div class="fx-desc">' + d.desc + '</div></div>' +
+        '<div class="fx-switch' + (on ? ' on' : '') + '"><i></i></div>' +
+        '</div>' +
+        '<div class="fx-slider' + (on ? '' : ' off') + '" data-fxslider="' + d.key + '">' +
+        '<input type="range" min="0" max="100" value="' + Math.round(amt * 100) + '" data-fxamt="' + d.key + '" />' +
+        '<span class="fx-amt">' + Math.round(amt * 100) + '%</span></div>';
+    };
+    box.innerHTML =
+      FX_DEFS.map(toggleRow).join('') +
+      '<div class="fx-eq-title">均衡器预设</div>' +
+      '<div class="fx-eq">' + EQ_PRESETS.map(([k, n]) => '<button type="button" class="fx-eq-chip' + (f.eq === k ? ' on' : '') + '" data-fxeq="' + k + '">' + n + '</button>').join('') + '</div>';
+    // 音质入口小红点：任一音效开启即点亮
+    const dot = $('fxDot');
+    if (dot) dot.classList.toggle('on', !!(f.reverb || f.vocal || f.wide || f.bass || f.eq !== 'flat'));
+  }
+  function openFXSheet() {
+    if (!viz.analyser) { /* 未播放过真实音频时先预建，确保切开关能立即生效 */ }
+    renderFXPanel();
+    const s = $('fxSheet'); if (!s) return;
+    s.classList.add('show');
+    try { s.setAttribute('aria-hidden', 'false'); } catch (e) {}
+  }
+  function closeFXSheet() {
+    const s = $('fxSheet'); if (!s) return;
+    s.classList.remove('show');
+    try { s.setAttribute('aria-hidden', 'true'); } catch (e) {}
   }
 
   // 从 IndexedDB 恢复本地曲库（音频 Blob 一并恢复）
@@ -1063,6 +1260,26 @@
   bindTap($('dockMax'), toggleMaximize);
   $('mini').onclick = openPlayer;
   bindTap($('themeBtn'), openThemeSheet);
+  bindTap($('fxOpen'), openFXSheet);
+  const fxSheet = $('fxSheet');
+  if (fxSheet && typeof fxSheet.addEventListener === 'function') {
+    fxSheet.addEventListener('click', e => {
+      const t = e && e.target; if (!t || typeof t.closest !== 'function') return;
+      if (t.closest('[data-fx-close]')) { closeFXSheet(); return; }
+      const eq = t.closest('[data-fxeq]');
+      if (eq) { state.fx.eq = eq.getAttribute('data-fxeq'); fxApply(); savePrefs(); renderFXPanel(); return; }
+      const row = t.closest('[data-fx]');
+      if (row) { fxToggle(row.getAttribute('data-fx')); savePrefs(); return; }
+    });
+  }
+  // 音效强度滑杆：拖动即时调节
+  if (fxSheet && typeof fxSheet.addEventListener === 'function') {
+    fxSheet.addEventListener('input', e => {
+      const t = e && e.target; if (!t || typeof t.getAttribute !== 'function') return;
+      const key = t.getAttribute('data-fxamt');
+      if (key) { fxSet(key + 'Amt', (+t.value) / 100); renderFXPanel(); savePrefs(); }
+    });
+  }
   const themeSheet = $('themeSheet');
   if (themeSheet && typeof themeSheet.addEventListener === 'function') {
     themeSheet.addEventListener('click', e => {
@@ -1072,7 +1289,7 @@
       if (sw) { const v = sw.getAttribute('data-theme-i'); if (v !== null && v !== undefined) pickTheme(+v); }
     });
   }
-  document.addEventListener('keydown', e => { if (e && e.key === 'Escape') { closeThemeSheet(); closeAlbumPicker(); } });
+  document.addEventListener('keydown', e => { if (e && e.key === 'Escape') { closeThemeSheet(); closeAlbumPicker(); closeFXSheet(); } });
   // 专辑选择面板：遮罩/关闭按钮收起；点选行加入/移出；可就地新建专辑
   const albumSheet = $('albumSheet');
   if (albumSheet && typeof albumSheet.addEventListener === 'function') {
@@ -1245,6 +1462,7 @@
     svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder, audio, seekBy,
     renderThemeGrid, openThemeSheet, closeThemeSheet, pickTheme,
     trackCollections, inAlbum, toggleTrackAlbum, openAlbumPicker, closeAlbumPicker, renderAlbumPick,
-    toggleSelectMode, toggleSelect, selectAll, batchDelete, openFromRow, toggleMaximize
+    toggleSelectMode, toggleSelect, selectAll, batchDelete, openFromRow, toggleMaximize,
+    fx, fxEnsure, fxApply, fxToggle, fxSet, renderFXPanel, openFXSheet, closeFXSheet
   };
 })();

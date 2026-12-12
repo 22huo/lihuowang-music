@@ -243,7 +243,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v18'/.test(sw), '缓存未升级到 v18');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v19'/.test(sw), '缓存未升级到 v19');
 });
 
 // ===== 本次新增功能 =====
@@ -1193,4 +1193,110 @@ test('播放页头部含「进入播放页」按钮，点击切换全屏放大',
   // 再点一次还原
   api.toggleMaximize();
   assert.equal(rootEl.classList.contains('player-max'), false, '再次切换未还原');
+});
+
+// ===== 本轮：音质增强（音效引擎 + 音效面板） =====
+
+test('音效面板：入口按钮与面板 DOM 结构齐全', () => {
+  const h = pread('index.html');
+  assert.ok(h.includes('id="fxOpen"'), '缺少音质入口按钮');
+  assert.ok(h.includes('id="fxSheet"'), '缺少音效面板');
+  assert.ok(h.includes('id="fxBody"'), '缺少音效面板内容容器');
+  assert.ok(h.includes('id="fxDot"'), '缺少音效开启指示点');
+  const css = pread('styles.css');
+  assert.ok(css.includes('.fx-open'), '缺少音质按钮样式');
+  assert.ok(css.includes('.fx-row'), '缺少音效行样式');
+  assert.ok(css.includes('.fx-switch'), '缺少音效开关样式');
+  assert.ok(css.includes('.fx-eq-chip'), '缺少均衡器预设样式');
+});
+
+test('音效引擎：无 AudioContext 时优雅降级、不崩溃', () => {
+  const { api } = boot(); // 桩环境无 AudioContext
+  assert.equal(api.fx.ready, false, '无 AudioContext 时不应 ready');
+  // fxToggle 在无引擎时也应安全返回并更新 state
+  assert.equal(api.fxToggle('reverb'), true, '切换回响未生效');
+  assert.equal(api.state.fx.reverb, true, 'state.fx.reverb 未更新');
+  assert.equal(api.fxToggle('reverb'), false, '再次切换未还原');
+  // fxSet 更新强度
+  api.fxSet('vocalAmt', 0.8);
+  assert.equal(api.state.fx.vocalAmt, 0.8, '人声增强强度未更新');
+  // fxApply 在无节点时安全返回
+  api.fxApply();
+});
+
+test('音效引擎：均衡器预设切换', () => {
+  const { api } = boot();
+  api.fxSet('eq', 'vocal');
+  assert.equal(api.state.fx.eq, 'vocal', '均衡器预设未切换');
+  api.fxSet('eq', 'bass');
+  assert.equal(api.state.fx.eq, 'bass', '均衡器预设未切换');
+});
+
+test('音效面板渲染：开关/滑杆/均衡器预设齐全', () => {
+  const { api, store } = boot();
+  api.openFXSheet();
+  const body = store.fxBody.innerHTML;
+  assert.ok(body.includes('data-fx="reverb"'), '缺少立体回响行');
+  assert.ok(body.includes('data-fx="vocal"'), '缺少人声增强行');
+  assert.ok(body.includes('data-fx="wide"'), '缺少 3D 环绕行');
+  assert.ok(body.includes('data-fx="bass"'), '缺少低音增强行');
+  assert.ok(body.includes('data-fxamt="reverb"'), '缺少回响强度滑杆');
+  assert.ok(body.includes('data-fxeq="pop"'), '缺少均衡器预设');
+  assert.ok(body.includes('均衡器预设'), '缺少均衡器标题');
+  assert.ok(store.fxSheet.classList.contains('show'), '音效面板未打开');
+  api.closeFXSheet();
+  assert.ok(!store.fxSheet.classList.contains('show'), '音效面板未关闭');
+});
+
+test('音效状态持久化：fx 写入并恢复 localStorage', () => {
+  // 用带 prefs 的 boot 验证恢复
+  const saved = { reverb: true, reverbAmt: 0.6, vocal: true, vocalAmt: 0.7, wide: false, bass: true, eq: 'rock' };
+  const { api } = boot({ prefs: { theme: 0, fx: saved } });
+  assert.equal(api.state.fx.reverb, true, '回响状态未恢复');
+  assert.equal(api.state.fx.reverbAmt, 0.6, '回响强度未恢复');
+  assert.equal(api.state.fx.vocalAmt, 0.7, '人声强度未恢复');
+  assert.equal(api.state.fx.eq, 'rock', '均衡器预设未恢复');
+});
+
+test('音效引擎：mock AudioContext 下构建节点并应用参数', () => {
+  // 构造最小 AudioContext mock，验证 fxEnsure 构建链路与 fxApply 写参数
+  const nodes = [];
+  const mkNode = (type) => {
+    const n = {
+      type, value: 0, gain: { value: 0, setTargetAtTime(v) { this.value = v; } },
+      frequency: { value: 440 }, Q: { value: 1 },
+      buffer: null,
+      connect() { return this; }
+    };
+    nodes.push(n);
+    return n;
+  };
+  const FakeAC = function () {
+    this.currentTime = 0;
+    this.sampleRate = 44100;
+    this.destination = mkNode('dest');
+    this.createMediaElementSource = () => mkNode('source');
+    this.createAnalyser = () => { const a = mkNode('analyser'); a.fftSize = 0; a.smoothingTimeConstant = 0; a.frequencyBinCount = 0; a.getByteFrequencyData = () => {}; return a; };
+    this.createBiquadFilter = () => mkNode('biquad');
+    this.createGain = () => mkNode('gain');
+    this.createConvolver = () => mkNode('convolver');
+    this.createBuffer = (ch, len, rate) => ({ getChannelData: () => new Float32Array(len) });
+    this.createChannelSplitter = () => mkNode('splitter');
+    this.createChannelMerger = () => mkNode('merger');
+  };
+  // 通过重新 boot 并注入 AudioContext 到 window 再手动触发 vizInitAudio
+  const { api, ctx } = boot();
+  ctx.window.AudioContext = FakeAC;
+  const ok = api.vizInitAudio();
+  assert.equal(ok, true, 'AudioContext 初始化失败');
+  assert.equal(api.fx.ready, true, '音效链未构建');
+  // 应用参数：开启回响 + 人声 + 低音，切均衡器
+  api.fxToggle('reverb');
+  api.fxToggle('vocal');
+  api.fxToggle('bass');
+  api.fxSet('eq', 'bass');
+  assert.equal(api.state.fx.reverb, true, '回响未开启');
+  assert.equal(api.state.fx.bass, true, '低音未开启');
+  // fxApply 不抛错
+  api.fxApply();
 });
