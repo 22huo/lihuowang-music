@@ -166,6 +166,7 @@
     idx: 0, playing: false, playMode: 'loop', vol: 70, pos: 0, dragging: false,
     theme: 0, font: 0, colorMode: 'theme', persona: 0,
     albumOpen: null, scope: null, addToIdx: null,
+    selectMode: false, selected: [],
     local: [], demo: demoTracks(), playlists: [], albums: []
   };
   const audio = new Audio();
@@ -535,11 +536,14 @@
   function statCard(icon, v, l, c) { return `<div class="stat glass"><div class="si" style="background:${c}">${icon}</div><div><div class="sv">${v}</div><div class="sl">${l}</div></div></div>`; }
   function renderList(list) {
     if (!list.length) return `<div class="empty"><b>曲库还是空的</b>点击右上角「导入音乐」或把音频文件拖进来<br/>文件只保存在本机，不会上传</div>`;
-    return `<div class="track-head"><div>#</div><div>标题</div><div>艺术家</div><div>专辑</div><div>格式</div><div style="text-align:right">时长</div><div></div><div></div><div></div></div>` +
+    const selMode = state.selectMode;
+    return `<div class="track-head ${selMode ? 'sel' : ''}">${selMode ? '<div class="ck-cell"></div>' : ''}<div>#</div><div>标题</div><div>艺术家</div><div>专辑</div><div>格式</div><div style="text-align:right">时长</div><div></div><div></div><div></div></div>` +
       list.map((t, i) => {
         const realIdx = all().indexOf(t);
         const active = realIdx === state.idx;
-        return `<div class="track ${active ? 'active' : ''}" data-play="${realIdx}">
+        const checked = state.selected.indexOf(t.id) >= 0;
+        return `<div class="track ${active ? 'active' : ''} ${selMode ? 'sel' : ''}" data-play="${realIdx}">
+          ${selMode ? `<div class="ck-cell" data-ck="${realIdx}"><span class="ck ${checked ? 'on' : ''}">${checked ? '✓' : ''}</span></div>` : ''}
           <div class="tidx">${active && state.playing ? '▶' : String(i + 1).padStart(2, '0')}</div>
           <div class="tmain"><div class="cover" style="background:${coverFor(t)}">${svgIcon('emblem', 15)}</div>
             <div style="min-width:0"><div class="tt">${esc(t.title)}${t.url ? ' <span class="q-badge">本地</span>' : ''}</div><div class="ts">${esc(t.artist)}</div></div></div>
@@ -613,7 +617,9 @@
         <div class="sec-head"><h2 class="glass-text">${state.view === 'favorites' ? '我喜欢的' : state.view === 'playlists' ? '我的歌单' : '本地曲库'}</h2><span class="more">共 ${list.length} 项</span></div>
         ${state.view === 'playlists' ? '' : `<div class="chips">${[['all', '全部'], ['recent', '最近常听'], ['lossless', '无损'], ['chinese', '华语'], ['albums', '专辑']].map(([id, n]) => `<div class="chip ${state.filter === id ? 'active' : ''}" data-filter="${id}">${n}</div>`).join('')}</div>`}
         ${state.view === 'playlists' ? '' : `<div class="toolbar"><div class="seg"><button class="${!state.grid ? 'active' : ''}" data-mode="list">歌曲</button><button class="${state.grid ? 'active' : ''}" data-mode="grid">专辑</button></div><div class="spacer"></div>
+          ${state.view === 'library' && !state.grid ? `<button class="batch-btn ${state.selectMode ? 'active' : ''}" data-batch>${state.selectMode ? '取消' : '批量删除'}</button>` : ''}
           <select id="sort"><option value="recent">最近添加</option><option value="plays">按播放次数</option><option value="title">按标题</option><option value="dur">按时长</option></select></div>`}
+        ${state.selectMode && state.view === 'library' ? `<div class="batch-bar"><span class="batch-count">已选 ${state.selected.length} 首</span><div class="spacer"></div><button class="batch-all" data-batchall>${state.selected.length === list.filter(t => t.url).length ? '取消全选' : '全选'}</button><button class="batch-del" data-batchdel ${state.selected.length ? '' : 'disabled'}>删除选中</button></div>` : ''}
         ${body}
       </div>`;
     const sel = $('sort'); if (sel) { sel.value = state.sort; sel.onchange = e => { state.sort = e.target.value; renderContent(); }; }
@@ -842,6 +848,47 @@
         render(); toast('已删除：' + t.title);
         return 1;
       }).catch(() => { toast('删除失败'); return 0; });
+  }
+
+  // 批量删除：进入/退出选择模式，勾选多首本地曲目一次性删除
+  function toggleSelectMode() {
+    state.selectMode = !state.selectMode;
+    state.selected = [];
+    renderContent();
+  }
+  function toggleSelect(i) {
+    if (!state.selectMode) return;
+    const t = all()[i];
+    if (!t || !t.url) { toast('示例曲目不能删除'); return; }
+    const id = t.id;
+    const pos = state.selected.indexOf(id);
+    if (pos >= 0) state.selected.splice(pos, 1); else state.selected.push(id);
+    renderContent();
+  }
+  function selectAll() {
+    const list = state.view === 'library' ? tracks() : all();
+    const delable = list.filter(t => t.url).map(t => t.id);
+    if (state.selected.length === delable.length) state.selected = [];
+    else state.selected = delable.slice();
+    renderContent();
+  }
+  function batchDelete() {
+    if (!state.selected.length) return;
+    const ids = state.selected.slice();
+    if (!winConfirm('确定删除选中的 ' + ids.length + ' 首歌曲吗？此操作不可恢复。')) return;
+    let chain = Promise.resolve();
+    ids.forEach(id => {
+      chain = chain.then(() => {
+        const i = all().findIndex(t => t.id === id);
+        if (i >= 0) return deleteTrack(i);
+      });
+    });
+    chain.then(() => {
+      state.selectMode = false;
+      state.selected = [];
+      render();
+      toast('已删除 ' + ids.length + ' 首歌曲');
+    });
   }
 
   function createAlbum(name) {
@@ -1118,26 +1165,33 @@
     const openAlb = e.target.closest('[data-album]'); if (openAlb) { openAlbum(openAlb.dataset.album); return; }
     const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); const i = +del.dataset.del; const t = all()[i]; if (t && t.url && winConfirm('确定删除「' + t.title + '」吗？此操作不可恢复。')) deleteTrack(i); return; }
     const addAlb = e.target.closest('[data-addalbum]'); if (addAlb) { e.stopPropagation(); openAlbumPicker(+addAlb.dataset.addalbum); return; }
+    const batch = e.target.closest('[data-batch]'); if (batch) { toggleSelectMode(); return; }
+    const ck = e.target.closest('[data-ck]'); if (ck) { e.stopPropagation(); toggleSelect(+ck.dataset.ck); return; }
+    const ball = e.target.closest('[data-batchall]'); if (ball) { e.stopPropagation(); selectAll(); return; }
+    const bdel = e.target.closest('[data-batchdel]'); if (bdel) { e.stopPropagation(); batchDelete(); return; }
     const q = e.target.closest('[data-q]'); if (q) { play(+q.dataset.q); renderContent(); openPlayer(); return; }
-    const track = e.target.closest('[data-play]'); if (track) {
-      const i = +track.dataset.play;
-      // 专辑页内点歌 → 播放范围锁定在这张专辑，切歌不串到别的专辑
-      if (state.albumOpen) state.scope = albumTracks(state.albumOpen).map(t => t.id);
-      // 单击只负责播放：点当前播放中的曲目则进入播放页；重播同一首从头开始
-      if (i === state.idx && state.playing) openPlayer();
-      else { play(i, i === state.idx); renderContent(); }
+    const track = e.target.closest('[data-play]'); if (track) { handleTrackTap(+track.dataset.play); return; }
+  });
+  // 双击歌曲：播放并进入全屏播放页（手机上没有可靠的 dblclick，用手动双击检测统一处理）
+  let lastTap = { idx: -1, ts: 0 }, tapTimer = null;
+  function handleTrackTap(i) {
+    // 专辑页内点歌 → 播放范围锁定在这张专辑，切歌不串到别的专辑
+    if (state.albumOpen) state.scope = albumTracks(state.albumOpen).map(t => t.id);
+    const now = Date.now();
+    const isDouble = (i === lastTap.idx) && (now - lastTap.ts < 320);
+    lastTap = { idx: i, ts: now };
+    if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
+    if (isDouble) {
+      // 双击：播放并进入全屏播放页
+      if (i !== state.idx || !state.playing) play(i, i === state.idx);
+      openPlayer();
       return;
     }
-  });
-  // 双击歌曲：播放并进入全屏播放页（手机上的「双击」= 快速再点一次，同样生效）
-  document.addEventListener('dblclick', e => {
-    const track = e.target.closest('[data-play]');
-    if (!track) return;
-    const i = +track.dataset.play;
-    if (state.albumOpen) state.scope = albumTracks(state.albumOpen).map(t => t.id);
-    if (i !== state.idx || !state.playing) { play(i, i === state.idx); renderContent(); }
-    openPlayer();
-  });
+    // 单击：先立即播放（点当前播放中的曲目则进入播放页），收尾渲染延迟到确认非双击后
+    if (i === state.idx && state.playing) { openPlayer(); }
+    else { play(i, i === state.idx); }
+    tapTimer = setTimeout(() => { tapTimer = null; renderContent(); }, 320);
+  }
 
   // 拖拽导入
   let dragDepth = 0;
@@ -1171,6 +1225,7 @@
     viz, vizStart, vizStop, vizUpdate, vizInitAudio, vizDraw, setColorMode, colorPair, mood,
     svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder, audio, seekBy,
     renderThemeGrid, openThemeSheet, closeThemeSheet, pickTheme,
-    trackCollections, inAlbum, toggleTrackAlbum, openAlbumPicker, closeAlbumPicker, renderAlbumPick
+    trackCollections, inAlbum, toggleTrackAlbum, openAlbumPicker, closeAlbumPicker, renderAlbumPick,
+    toggleSelectMode, toggleSelect, selectAll, batchDelete
   };
 })();

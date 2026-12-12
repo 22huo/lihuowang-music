@@ -243,7 +243,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v15'/.test(sw), '缓存未升级到 v15');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v16'/.test(sw), '缓存未升级到 v16');
 });
 
 // ===== 本次新增功能 =====
@@ -1055,12 +1055,11 @@ test('专辑选择面板：渲染勾选状态、主专辑禁用、可打开关�
 
 test('双击进入播放页面：单击只播放，双击播放并打开播放页', () => {
   const js = pread('app.js');
-  assert.ok(js.includes("addEventListener('dblclick'"), '缺少双击监听');
-  assert.ok(/const track = e\.target\.closest\('\[data-play\]'\); if \(track\)[\s\S]*?openPlayer\(\);\s*\}\n\s*\}\)/.test(js) || js.includes('dblclick'), '双击处理缺失');
-  // 单击分支：不再无条件打开播放页（点当前播放中的曲目除外）
-  const clickBranch = js.match(/const track = e\.target\.closest\('\[data-play\]'\); if \(track\) \{[\s\S]*?\r?\n      return;\r?\n    \}/);
-  assert.ok(clickBranch, '未找到单击分支');
-  assert.ok(!/else \{ play\(i[^)]*\); renderContent\(\); openPlayer\(\); \}/.test(clickBranch[0]), '单击仍会强制打开播放页');
+  // 手动双击检测（兼容移动端，无 dblclick 事件）
+  assert.ok(js.includes('handleTrackTap'), '缺少 handleTrackTap 手动双击处理');
+  assert.ok(js.includes('isDouble'), '缺少双击判定逻辑');
+  assert.ok(js.includes('lastTap'), '缺少双击时间戳记录');
+  assert.ok(js.includes('openPlayer()'), '双击未调用 openPlayer');
   const { api, store } = boot();
   api.play(0);
   api.openPlayer();
@@ -1094,4 +1093,68 @@ test('播放页动感结构：光环/扩散环/纹路/粒子/均衡器俱全', (
   assert.ok(css.includes('.dock-groove{'), '缺少唱片纹路样式');
   const js = pread('app.js');
   assert.ok(js.includes('class="eq"'), '播放队列当前曲缺少均衡器动画');
+});
+
+// ===== 本轮：批量删除 / 手动双击进播放页 =====
+
+test('批量删除：进入选择模式、勾选、全选、删除选中', async () => {
+  const { api, store, db } = boot();
+  await settle();
+  // 模拟导入：写入数据库再重新加载，使 state.local 与 db.tracks 同步
+  db.tracks.push(
+    { id: 'bd-1', title: '批删一', artist: 'A', album: '本地导入', dur: 100, addedAt: 1, blob: {} },
+    { id: 'bd-2', title: '批删二', artist: 'B', album: '本地导入', dur: 120, addedAt: 2, blob: {} },
+    { id: 'bd-3', title: '批删三', artist: 'C', album: '本地导入', dur: 90, addedAt: 3, blob: {} }
+  );
+  await api.loadLibrary();
+  // 进入选择模式
+  api.toggleSelectMode();
+  assert.equal(api.state.selectMode, true, '未进入选择模式');
+  assert.ok(store.content.innerHTML.includes('data-ck='), '选择模式未渲染复选框');
+  assert.ok(store.content.innerHTML.includes('data-batchdel'), '未渲染删除选中按钮');
+  // 勾选两首
+  const i1 = api.all().findIndex(t => t.id === 'bd-1');
+  const i2 = api.all().findIndex(t => t.id === 'bd-2');
+  api.toggleSelect(i1);
+  api.toggleSelect(i2);
+  assert.equal(api.state.selected.length, 2, '勾选数量错误');
+  // 全选
+  api.selectAll();
+  assert.equal(api.state.selected.length, 3, '全选数量错误');
+  // 再全选一次 = 取消全选
+  api.selectAll();
+  assert.equal(api.state.selected.length, 0, '取消全选失败');
+  // 重新勾选并删除
+  api.toggleSelect(i1);
+  api.toggleSelect(i2);
+  const before = api.all().length;
+  api.batchDelete();
+  await settle();
+  assert.equal(api.all().length, before - 2, '批量删除未生效');
+  assert.equal(api.state.selectMode, false, '删除后未退出选择模式');
+  assert.equal(api.state.selected.length, 0, '删除后选中未清空');
+  assert.ok(!db.tracks.some(t => t.id === 'bd-1' || t.id === 'bd-2'), '数据库未同步删除');
+  assert.ok(db.tracks.some(t => t.id === 'bd-3'), '未选中的曲目被误删');
+});
+
+test('批量删除：示例曲目不能勾选删除', async () => {
+  const { api } = boot();
+  await settle();
+  const demoIdx = api.all().findIndex(t => !t.url);
+  api.toggleSelectMode();
+  api.toggleSelect(demoIdx);
+  assert.equal(api.state.selected.length, 0, '示例曲目不应被勾选');
+});
+
+test('批量删除：结构与样式', () => {
+  const js = pread('app.js');
+  assert.ok(js.includes('data-batch'), '缺少批量删除入口');
+  assert.ok(js.includes('toggleSelectMode'), '缺少 toggleSelectMode');
+  assert.ok(js.includes('selectAll'), '缺少 selectAll');
+  assert.ok(js.includes('batchDelete'), '缺少 batchDelete');
+  const css = pread('styles.css');
+  assert.ok(css.includes('.batch-btn'), '缺少批量按钮样式');
+  assert.ok(css.includes('.batch-bar'), '缺少批量操作栏样式');
+  assert.ok(css.includes('.ck.on'), '缺少复选框勾选样式');
+  assert.ok(css.includes('.track.sel{'), '缺少选择模式行样式');
 });
