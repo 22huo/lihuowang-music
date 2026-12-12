@@ -167,7 +167,7 @@
     theme: 0, font: 0, colorMode: 'theme', persona: 0,
     albumOpen: null, scope: null, addToIdx: null,
     selectMode: false, selected: [],
-    fx: { reverb: false, reverbAmt: 0.5, vocal: false, vocalAmt: 0.5, wide: false, wideAmt: 0.5, bass: false, bassAmt: 0.5, eq: 'flat' },
+    fx: { reverb: false, reverbAmt: 0.6, vocal: false, vocalAmt: 0.6, wide: false, wideAmt: 0.6, bass: false, bassAmt: 0.6, eq: 'flat' },
     local: [], demo: demoTracks(), playlists: [], albums: []
   };
   const audio = new Audio();
@@ -228,8 +228,14 @@
       const bass = ctx.createBiquadFilter();
       bass.type = 'lowshelf'; bass.frequency.value = 180; bass.gain.value = 0;
 
+      // 人声增强：双段峰值（1kHz 存在感 + 3kHz 清晰度），叠加效果更明显
       const vocal = ctx.createBiquadFilter();
-      vocal.type = 'peaking'; vocal.frequency.value = 1200; vocal.Q.value = 1.2; vocal.gain.value = 0;
+      vocal.type = 'peaking'; vocal.frequency.value = 1100; vocal.Q.value = 1.1; vocal.gain.value = 0;
+      const vocalHi = ctx.createBiquadFilter();
+      vocalHi.type = 'peaking'; vocalHi.frequency.value = 3200; vocalHi.Q.value = 1.0; vocalHi.gain.value = 0;
+      // 高切抑制齿音毛刺
+      const deEss = ctx.createBiquadFilter();
+      deEss.type = 'lowpass'; deEss.frequency.value = 18000; deEss.Q.value = 0.7;
 
       // 3D 环绕：MS 中侧展宽
       // L/R 拆分 → mid=(L+R)/2, side=(L-R)/2 → side 经 sideBoost 放大 → 重组 L=mid+side, R=mid-side
@@ -257,6 +263,8 @@
       fx.eqBands.forEach(b => { prev.connect(b); prev = b; });
       prev.connect(bass); prev = bass;
       prev.connect(vocal); prev = vocal;
+      prev.connect(vocalHi); prev = vocalHi;
+      prev.connect(deEss); prev = deEss;
       prev.connect(splitter);
 
       // mid 总线
@@ -275,23 +283,30 @@
       merger.connect(dryGain); dryGain.connect(viz.analyser);
       merger.connect(conv); conv.connect(wetGain); wetGain.connect(viz.analyser);
 
-      fx.nodes = { bass, vocal, splitter, merger, sideBoost, conv, wetGain, dryGain };
+      fx.nodes = { bass, vocal, vocalHi, deEss, splitter, merger, sideBoost, conv, wetGain, dryGain };
       fx.dry = dryGain; fx.wet = wetGain;
       fx.ready = true;
     } catch (e) { fx.ready = false; }
     return fx.ready;
   }
 
-  // 生成一段立体声脉冲响应（多组衰减回声），营造空间感
+  // 生成一段立体声脉冲响应（早期反射 + 指数衰减尾音），营造浓郁空间感
   function fxImpulse(ctx) {
     const rate = ctx.sampleRate || 44100;
-    const len = Math.floor(rate * 1.8); // 1.8 秒混响尾
+    const len = Math.floor(rate * 2.8); // 2.8 秒混响尾，空间感更强
     const buf = ctx.createBuffer(2, len, rate);
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);
       for (let i = 0; i < len; i++) {
-        // 指数衰减噪声 + 稀疏早期反射
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+        const x = i / len;
+        // 指数衰减噪声
+        let v = (Math.random() * 2 - 1) * Math.pow(1 - x, 2.2);
+        // 早期离散反射（前 120ms，约 7 组），模拟墙面反射
+        if (i < Math.floor(rate * 0.12)) {
+          const r = Math.floor(i / Math.floor(rate * 0.017));
+          if (i % Math.floor(rate * 0.017) < 8) v += (Math.random() * 2 - 1) * 0.8 * (1 - r * 0.11);
+        }
+        d[i] = v;
       }
     }
     return buf;
@@ -303,29 +318,30 @@
     const f = state.fx, t = viz.ctx.currentTime;
     const set = (p, v, ramp) => { try { if (p) { if (ramp && p.gain && typeof p.gain.setTargetAtTime === 'function') p.gain.setTargetAtTime(v, t, 0.03); else p.value = v; } } catch (e) {} };
 
-    // 均衡器预设（低频/中低频/中频/中高频/高频，单位 dB）
+    // 均衡器预设（低频/中低频/中频/中高频/高频，单位 dB）——整体增强 1.5~2 倍
     const EQ = {
       flat: [0, 0, 0, 0, 0],
-      pop: [2, 1.5, 1, 2, 3],
-      vocal: [-1, 0.5, 4, 3, 1],
-      bass: [7, 4, 0, -1, -1],
-      treble: [0, 0, -1, 3, 6],
-      rock: [5, 2, -1, 2, 4],
-      classical: [1, 1, 0, 0, 1]
+      pop: [3.5, 2.5, 1.5, 3.5, 5],
+      vocal: [-2, 1, 6, 5, 2],
+      bass: [12, 7, 0, -2, -2],
+      treble: [0, 0, -2, 5, 9],
+      rock: [8, 3.5, -1.5, 3.5, 6],
+      classical: [2, 2, 0, 0, 2]
     };
     const preset = EQ[f.eq] || EQ.flat;
     fx.eqBands.forEach((b, i) => set(b.gain, preset[i], true));
 
-    // 低音增强：开关决定增益（0~12dB）
-    set(fx.nodes.bass.gain, f.bass ? 3 + f.bassAmt * 9 : 0, true);
-    // 人声增强：开关决定增益（0~6dB）
-    set(fx.nodes.vocal.gain, f.vocal ? f.vocalAmt * 6 : 0, true);
-    // 3D 环绕：侧声道增益（1=原样，1.9=明显展宽）
-    set(fx.nodes.sideBoost.gain, f.wide ? 1 + f.wideAmt * 0.9 : 1, true);
-    // 混响：湿增益 = reverbAmt，干增益 = 1 - reverbAmt*0.5
+    // 低音增强：开关决定增益（0~18dB），明显增强低频
+    set(fx.nodes.bass.gain, f.bass ? 5 + f.bassAmt * 13 : 0, true);
+    // 人声增强：双段叠加，存在感 + 清晰度（0~14dB）
+    set(fx.nodes.vocal.gain, f.vocal ? f.vocalAmt * 10 : 0, true);
+    set(fx.nodes.vocalHi.gain, f.vocal ? f.vocalAmt * 8 : 0, true);
+    // 3D 环绕：侧声道增益（1=原样，2.6=强烈展宽）
+    set(fx.nodes.sideBoost.gain, f.wide ? 1 + f.wideAmt * 1.6 : 1, true);
+    // 混响：湿增益加大，干增益适度衰减，空间感更浓
     if (f.reverb) {
-      set(fx.nodes.wetGain.gain, f.reverbAmt * 0.9, true);
-      set(fx.nodes.dryGain.gain, Math.max(0.2, 1 - f.reverbAmt * 0.5), true);
+      set(fx.nodes.wetGain.gain, f.reverbAmt * 1.4, true);
+      set(fx.nodes.dryGain.gain, Math.max(0.15, 1 - f.reverbAmt * 0.65), true);
     } else {
       set(fx.nodes.wetGain.gain, 0, true);
       set(fx.nodes.dryGain.gain, 1, true);
