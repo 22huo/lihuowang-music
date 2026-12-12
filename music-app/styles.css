@@ -163,12 +163,12 @@ select{font-family:var(--font);font-size:11.5px;color:var(--ink-2);background:va
 .ck-cell{display:flex;align-items:center;justify-content:center;cursor:pointer}
 .ck{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line-2);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;transition:.15s;background:var(--glass-3)}
 .ck.on{background:linear-gradient(135deg,var(--blue),var(--pink));border-color:transparent;box-shadow:0 2px 8px rgba(143,184,222,.45)}
-.track.sel{grid-template-columns:26px 34px 1fr 118px 128px 74px 62px 30px 26px 26px}
-.track-head.sel{grid-template-columns:26px 34px 1fr 118px 128px 74px 62px 30px 26px 26px}
+.track.sel{grid-template-columns:26px 34px 1fr 118px 128px 74px 62px 30px 26px 26px 26px}
+.track-head.sel{grid-template-columns:26px 34px 1fr 118px 128px 74px 62px 30px 26px 26px 26px}
 .track.sel:hover{background:var(--glass-2)}
 
 /* 歌曲表 */
-.track-head,.track{display:grid;grid-template-columns:34px 1fr 118px 128px 74px 62px 30px 26px 26px;align-items:center;gap:8px}
+.track-head,.track{display:grid;grid-template-columns:34px 1fr 118px 128px 74px 62px 30px 26px 26px 26px;align-items:center;gap:8px}
 .track-head{padding:8px 10px;font-size:10.5px;color:var(--muted);border-bottom:1px solid var(--line-2)}
 .track{padding:8px 10px;border-radius:12px;transition:.16s;cursor:pointer;border:1px solid transparent}
 .track:hover{background:var(--glass-3);transform:translateY(-1px);box-shadow:0 6px 16px rgba(120,150,190,.14)}
@@ -184,6 +184,10 @@ select{font-family:var(--font);font-size:11.5px;color:var(--ink-2);background:va
 .q-badge{display:inline-block;font-size:9px;padding:1px 6px;border-radius:5px;background:var(--pink-soft);color:var(--pink-d);font-weight:600}
 .heart{cursor:pointer;font-size:14px;color:var(--muted);text-align:center;transition:.18s}
 .heart.on{color:var(--pink-d)}
+/* 进入播放页：全屏展开按钮 */
+.open-btn{width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);opacity:.55;transition:.18s}
+.open-btn:hover{color:#fff;background:linear-gradient(135deg,var(--blue),var(--blue-d));opacity:1;transform:scale(1.08);box-shadow:0 4px 10px rgba(79,141,255,.4)}
+.open-btn svg{pointer-events:none}
 .del-btn{width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);opacity:.55;transition:.18s}
 .del-btn:hover{color:#fff;background:linear-gradient(135deg,var(--pink),var(--pink-d));opacity:1;transform:scale(1.08)}
 .del-btn.disabled{opacity:.12;cursor:default;pointer-events:none}
@@ -388,11 +392,11 @@ html[data-persona="mono"] .dock-cover.spin{animation:none}
   .stat .si{width:30px;height:30px;border-radius:9px}
   .stat .sv{font-size:16px}.stat .sl{font-size:9.5px}
   .section{padding:14px 12px}
-  .track-head,.track{grid-template-columns:22px 1fr 42px 24px 24px 24px;gap:5px}
+  .track-head,.track{grid-template-columns:22px 1fr 42px 24px 24px 24px 24px;gap:5px}
   .track-head> :nth-child(3),.track-head> :nth-child(4),.track-head> :nth-child(5),
   .track> :nth-child(3),.track> :nth-child(4),.track> :nth-child(5){display:none}
   /* 选择模式：多一列复选框，且隐藏规则整体后移一位 */
-  .track-head.sel,.track.sel{grid-template-columns:24px 22px 1fr 42px 24px 24px 24px}
+  .track-head.sel,.track.sel{grid-template-columns:24px 22px 1fr 42px 24px 24px 24px 24px}
   .track-head.sel> :nth-child(4),.track-head.sel> :nth-child(5),.track-head.sel> :nth-child(6),
   .track.sel> :nth-child(4),.track.sel> :nth-child(5),.track.sel> :nth-child(6){display:none}
   .alb-add{opacity:.85}

@@ -243,7 +243,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v16'/.test(sw), '缓存未升级到 v16');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v17'/.test(sw), '缓存未升级到 v17');
 });
 
 // ===== 本次新增功能 =====
@@ -1067,14 +1067,28 @@ test('双击进入播放页面：单击只播放，双击播放并打开播放�
   api.closePlayer();
 });
 
-test('曲目行含「添加到专辑」入口且表格列数匹配', () => {
+test('曲目行含「添加到专辑」与「进入播放页」入口且表格列数匹配', () => {
   const { api, store } = boot();
   const h = store.content.innerHTML;
   assert.ok(h.includes('data-addalbum='), '曲目行缺少添加到专辑按钮');
+  assert.ok(h.includes('data-open='), '曲目行缺少进入播放页按钮');
   assert.ok(h.includes('alb-add'), '缺少 alb-add 样式类');
+  assert.ok(h.includes('open-btn'), '缺少 open-btn 样式类');
   const css = pread('styles.css');
-  assert.ok(/\.track-head,\.track\{display:grid;grid-template-columns:34px 1fr 118px 128px 74px 62px 30px 26px 26px;/.test(css), '桌面表格列数未更新');
-  assert.ok(/@media\(max-width:860px\)\{[\s\S]*?grid-template-columns:22px 1fr 42px 24px 24px 24px/.test(css.replace(/\r/g, '')), '手机表格列数未更新');
+  assert.ok(/\.track-head,\.track\{display:grid;grid-template-columns:34px 1fr 118px 128px 74px 62px 30px 26px 26px 26px;/.test(css), '桌面表格列数未更新');
+  assert.ok(/@media\(max-width:860px\)\{[\s\S]*?grid-template-columns:22px 1fr 42px 24px 24px 24px 24px/.test(css.replace(/\r/g, '')), '手机表格列数未更新');
+  assert.ok(css.includes('.open-btn'), '缺少进入播放页按钮样式');
+});
+
+test('进入播放页按钮：播放并打开播放页，无需双击', () => {
+  const js = pread('app.js');
+  assert.ok(js.includes('openFromRow'), '缺少 openFromRow 函数');
+  assert.ok(js.includes('data-open'), '缺少 data-open 入口');
+  const { api, store } = boot();
+  api.openFromRow(0);
+  assert.equal(api.state.playing, true, '点进入播放页按钮未开始播放');
+  assert.ok(store.dock.classList.contains('show'), '点进入播放页按钮未打开播放页');
+  api.closePlayer();
 });
 
 test('播放页动感结构：光环/扩散环/纹路/粒子/均衡器俱全', () => {

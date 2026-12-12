@@ -537,7 +537,7 @@
   function renderList(list) {
     if (!list.length) return `<div class="empty"><b>曲库还是空的</b>点击右上角「导入音乐」或把音频文件拖进来<br/>文件只保存在本机，不会上传</div>`;
     const selMode = state.selectMode;
-    return `<div class="track-head ${selMode ? 'sel' : ''}">${selMode ? '<div class="ck-cell"></div>' : ''}<div>#</div><div>标题</div><div>艺术家</div><div>专辑</div><div>格式</div><div style="text-align:right">时长</div><div></div><div></div><div></div></div>` +
+    return `<div class="track-head ${selMode ? 'sel' : ''}">${selMode ? '<div class="ck-cell"></div>' : ''}<div>#</div><div>标题</div><div>艺术家</div><div>专辑</div><div>格式</div><div style="text-align:right">时长</div><div></div><div></div><div></div><div></div></div>` +
       list.map((t, i) => {
         const realIdx = all().indexOf(t);
         const active = realIdx === state.idx;
@@ -550,6 +550,7 @@
           <div class="cell">${esc(t.artist)}</div><div class="cell">${esc(albumName(t.album) || '—')}</div>
           <div><span class="q-badge">${esc(t.format)}</span></div><div class="cell" style="text-align:right">${t.dur ? fmt(t.dur) : '--:--'}</div>
           <div class="heart ${t.fav ? 'on' : ''}" data-fav="${realIdx}">${t.fav ? '♥' : '♡'}</div>
+          <div class="open-btn" data-open="${realIdx}" title="进入播放页"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></div>
           <div class="alb-add" data-addalbum="${realIdx}" title="添加到专辑"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 8.6v6.8M8.6 12h6.8"/></svg></div>
           <div class="del-btn ${t.url ? '' : 'disabled'}" data-del="${realIdx}" title="删除">${t.url ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>' : ''}</div></div>`;
       }).join('');
@@ -1165,6 +1166,7 @@
     const openAlb = e.target.closest('[data-album]'); if (openAlb) { openAlbum(openAlb.dataset.album); return; }
     const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); const i = +del.dataset.del; const t = all()[i]; if (t && t.url && winConfirm('确定删除「' + t.title + '」吗？此操作不可恢复。')) deleteTrack(i); return; }
     const addAlb = e.target.closest('[data-addalbum]'); if (addAlb) { e.stopPropagation(); openAlbumPicker(+addAlb.dataset.addalbum); return; }
+    const openBtn = e.target.closest('[data-open]'); if (openBtn) { e.stopPropagation(); openFromRow(+openBtn.dataset.open); return; }
     const batch = e.target.closest('[data-batch]'); if (batch) { toggleSelectMode(); return; }
     const ck = e.target.closest('[data-ck]'); if (ck) { e.stopPropagation(); toggleSelect(+ck.dataset.ck); return; }
     const ball = e.target.closest('[data-batchall]'); if (ball) { e.stopPropagation(); selectAll(); return; }
@@ -1174,6 +1176,13 @@
   });
   // 双击歌曲：播放并进入全屏播放页（手机上没有可靠的 dblclick，用手动双击检测统一处理）
   let lastTap = { idx: -1, ts: 0 }, tapTimer = null;
+  // 行内「进入播放页」按钮：直接播放该曲并打开播放页，无需双击
+  function openFromRow(i) {
+    if (state.albumOpen) state.scope = albumTracks(state.albumOpen).map(t => t.id);
+    if (i !== state.idx || !state.playing) play(i, i === state.idx);
+    if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
+    openPlayer();
+  }
   function handleTrackTap(i) {
     // 专辑页内点歌 → 播放范围锁定在这张专辑，切歌不串到别的专辑
     if (state.albumOpen) state.scope = albumTracks(state.albumOpen).map(t => t.id);
@@ -1226,6 +1235,6 @@
     svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder, audio, seekBy,
     renderThemeGrid, openThemeSheet, closeThemeSheet, pickTheme,
     trackCollections, inAlbum, toggleTrackAlbum, openAlbumPicker, closeAlbumPicker, renderAlbumPick,
-    toggleSelectMode, toggleSelect, selectAll, batchDelete
+    toggleSelectMode, toggleSelect, selectAll, batchDelete, openFromRow
   };
 })();
