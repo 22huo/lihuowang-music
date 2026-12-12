@@ -1025,6 +1025,15 @@
     $('dock').classList.remove('show');
     rootClass('player-open', false);
   }
+  // 播放页「进入全屏播放页」切换：PC 端把右侧面板放大成居中沉浸式播放页，再点一次还原
+  function toggleMaximize() {
+    const on = !document.documentElement.classList.contains('player-max');
+    rootClass('player-max', on);
+    const btn = $('dockMax');
+    if (btn) { btn.classList.toggle('on', on); btn.textContent = on ? '⤡' : '⤢'; btn.title = on ? '还原面板' : '进入播放页'; }
+    const cv = $('vizCanvas');
+    if (cv && viz.mode === 'live') setTimeout(() => vizSizeCanvas(cv), 60);
+  }
 
   // 事件绑定
   // 统一按钮绑定：点击 + 键盘（Enter/Space）都能触发，并补齐可点语义，
@@ -1051,6 +1060,7 @@
   bindTap($('seekBack'), () => seekBy(-10));
   bindTap($('seekFwd'), () => seekBy(10));
   bindTap($('dockClose'), closePlayer);
+  bindTap($('dockMax'), toggleMaximize);
   $('mini').onclick = openPlayer;
   bindTap($('themeBtn'), openThemeSheet);
   const themeSheet = $('themeSheet');
@@ -1235,6 +1245,6 @@
     svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder, audio, seekBy,
     renderThemeGrid, openThemeSheet, closeThemeSheet, pickTheme,
     trackCollections, inAlbum, toggleTrackAlbum, openAlbumPicker, closeAlbumPicker, renderAlbumPick,
-    toggleSelectMode, toggleSelect, selectAll, batchDelete, openFromRow
+    toggleSelectMode, toggleSelect, selectAll, batchDelete, openFromRow, toggleMaximize
   };
 })();

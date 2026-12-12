@@ -243,7 +243,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v17'/.test(sw), '缓存未升级到 v17');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v18'/.test(sw), '缓存未升级到 v18');
 });
 
 // ===== 本次新增功能 =====
@@ -1171,4 +1171,26 @@ test('批量删除：结构与样式', () => {
   assert.ok(css.includes('.batch-bar'), '缺少批量操作栏样式');
   assert.ok(css.includes('.ck.on'), '缺少复选框勾选样式');
   assert.ok(css.includes('.track.sel{'), '缺少选择模式行样式');
+});
+
+// ===== 本轮：播放页「进入播放页」放大切换按钮 =====
+
+test('播放页头部含「进入播放页」按钮，点击切换全屏放大', () => {
+  const h = pread('index.html');
+  assert.ok(h.includes('id="dockMax"'), '缺少进入播放页按钮 DOM');
+  assert.ok(h.includes('dock-head-acts'), '缺少按钮容器');
+  const js = pread('app.js');
+  assert.ok(js.includes('toggleMaximize'), '缺少 toggleMaximize 函数');
+  assert.ok(js.includes('player-max'), '缺少 player-max 状态类');
+  const css = pread('styles.css');
+  assert.ok(css.includes('.dock-max'), '缺少按钮样式');
+  assert.ok(css.includes('html.player-max .dock'), '缺少全屏放大样式');
+  const { api, rootEl } = boot();
+  // 默认非放大态
+  assert.equal(rootEl.classList.contains('player-max'), false, '初始不应处于放大态');
+  api.toggleMaximize();
+  assert.equal(rootEl.classList.contains('player-max'), true, '切换后未进入放大态');
+  // 再点一次还原
+  api.toggleMaximize();
+  assert.equal(rootEl.classList.contains('player-max'), false, '再次切换未还原');
 });

@@ -238,6 +238,10 @@ select{font-family:var(--font);font-size:11.5px;color:var(--ink-2);background:va
   box-shadow:0 0 0 14px rgba(255,255,255,.05),0 0 0 30px rgba(255,255,255,.03),inset 0 0 60px var(--blue-soft)}
 .dock>*:not(.dock-bg):not(.dock-glow):not(.dock-halo):not(.dock-parts){position:relative;z-index:1}
 .dock-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink-2);margin-bottom:6px}
+.dock-head-acts{display:flex;align-items:center;gap:6px}
+.dock-max{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;line-height:1;color:var(--ink-2);border:1px solid var(--line);background:var(--glass-2);transition:.18s}
+.dock-max:hover{color:#fff;background:linear-gradient(135deg,var(--blue),var(--blue-d));border-color:transparent;transform:scale(1.06);box-shadow:0 4px 12px rgba(79,141,255,.4)}
+.dock-max.on{color:#fff;background:linear-gradient(135deg,var(--blue),var(--blue-d));border-color:transparent}
 .dock-stage{position:relative;display:flex;flex-direction:column;align-items:center;flex:none;transform:scale(calc(1 + var(--beat,0) * .045));transition:transform .09s linear}
 /* 唱片外框：包住封面与三层动效装饰，随封面尺寸自适应 */
 .dock-disc{position:relative;display:flex;margin:8px auto 0;border-radius:50%}
@@ -847,3 +851,30 @@ html[data-persona="mono"] .dock-aura,html[data-persona="mono"] .dock-parts,html[
   font-size:11px;color:#fff;background:linear-gradient(135deg,var(--blue),var(--pink));opacity:0;transform:scale(.5);transition:.18s}
 .pick-row.on .pick-tick{opacity:1;transform:scale(1)}
 @media(max-width:520px){.pick-list{gap:7px}.pick-row{padding:8px 10px}}
+
+/* =========================================================
+   全屏播放页（PC 端）：点「进入播放页」把右侧面板放大成居中沉浸式大播放页
+   ========================================================= */
+@media(min-width:861px){
+  html.player-max .app{grid-template-columns:212px 1fr 320px}
+  /* 播放面板脱离网格，覆盖全屏居中 */
+  html.player-max .dock{
+    position:fixed;inset:14px;z-index:60;margin:auto;
+    max-width:560px;max-height:calc(100dvh - 28px);width:100%;
+    border-radius:26px;overflow-y:auto;
+    box-shadow:0 30px 80px rgba(40,60,100,.35),0 0 0 1px var(--line);
+    animation:maxIn .28s cubic-bezier(.2,.8,.3,1)
+  }
+  @keyframes maxIn{from{opacity:.5;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+  /* 放大后唱片更大，律动区更高 */
+  html.player-max .dock-cover{width:min(46vh,280px);height:min(46vh,280px)}
+  html.player-max .dock-halo{width:min(70%,320px);height:min(70%,320px)}
+  html.player-max .lyric{height:150px}
+  html.player-max .dock-close{font-size:13px}
+  /* 半透明遮罩压暗背景，聚焦播放页 */
+  html.player-max .app::after{content:"";position:fixed;inset:0;z-index:59;background:rgba(20,28,44,.32);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+}
+/* 手机端：全屏播放页本就是全屏，隐藏这个放大按钮（无需） */
+@media(max-width:860px){
+  .dock-max{display:none}
+}
