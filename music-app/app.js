@@ -634,6 +634,20 @@
     state.pos = 0; play(order[np]); renderContent();
   }
 
+  // 快进 / 后退：默认 ±10 秒，自动夹在 [0, 时长] 之间；暂停时只改位置，不自动播放
+  function seekBy(delta) {
+    const t = all()[state.idx];
+    const dur = t && t.dur ? t.dur : 0;
+    let target = state.pos + delta;
+    if (target < 0) target = 0;
+    if (dur && target > dur) target = dur;
+    state.pos = target;
+    if (t && t.url) { try { audio.currentTime = target; } catch (err) {} }
+    if (state.playing && !(t && t.url)) { stopSim(); startSim(); }
+    vizUpdate();
+    renderPlayer();
+  }
+
   // 打开 / 关闭专辑详情
   function openAlbum(name) {
     state.albumOpen = albumName(name) || name;
@@ -818,6 +832,8 @@
   bindTap($('next'), next);
   bindTap($('miniNext'), e => { if (e && e.stopPropagation) e.stopPropagation(); next(); });
   bindTap($('prev'), prev);
+  bindTap($('seekBack'), () => seekBy(-10));
+  bindTap($('seekFwd'), () => seekBy(10));
   bindTap($('dockClose'), closePlayer);
   $('mini').onclick = openPlayer;
   bindTap($('themeBtn'), () => {
@@ -955,6 +971,6 @@
     importFiles, toggleFav, applyTheme, applyFont, applyPersona, openPlayer, closePlayer, doInstall,
     loadLibrary, grad, deleteTrack, createAlbum, deleteAlbum, renameAlbum, dedupAlbums, cycleMode,
     viz, vizStart, vizStop, vizUpdate, vizInitAudio, vizDraw, setColorMode, colorPair, mood,
-    svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder, audio
+    svgIcon, paintIcons, albumTracks, openAlbum, closeAlbum, playAlbum, playOrder, audio, seekBy
   };
 })();

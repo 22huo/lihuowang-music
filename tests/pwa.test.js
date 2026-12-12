@@ -237,7 +237,7 @@ test('双端安装入口：桌面侧栏 + 手机顶栏均已绑定', () => {
 
 test('Service Worker 缓存版本已升级', () => {
   const sw = pread('sw.js');
-  assert.ok(/CACHE\s*=\s*'lihuowang-music-v12'/.test(sw), '缓存未升级到 v12');
+  assert.ok(/CACHE\s*=\s*'lihuowang-music-v13'/.test(sw), '缓存未升级到 v13');
 });
 
 // ===== 本次新增功能 =====
@@ -805,4 +805,35 @@ test('按钮加固样式：图标不吃点击、触屏热区达标', () => {
   assert.ok(js.includes('function bindTap'), '缺少统一按钮绑定');
   assert.ok(/bindTap\(\$\('play'\)/.test(js), '播放按钮未走统一绑定');
   assert.ok(js.includes("e.key === 'Enter'"), '缺少键盘触发');
+});
+
+test('快进/后退 10 秒：位置正确且边界不越界', () => {
+  const { api } = boot();
+  api.state.local.push({ id: 'sk', title: 'S', artist: 'A', album: 'B', dur: 100, url: 'blob:mock' });
+  api.state.idx = api.all().findIndex(t => t.id === 'sk');
+  api.state.pos = 20; api.state.playing = true;
+  api.seekBy(10);
+  assert.equal(api.state.pos, 30, '前进 10 秒位置错误');
+  assert.equal(api.audio.currentTime, 30, '前进未写入音频');
+  api.seekBy(-10);
+  assert.equal(api.state.pos, 20, '后退 10 秒位置错误');
+  api.state.pos = 95; api.seekBy(10);
+  assert.equal(api.state.pos, 100, '前进未夹在时长内');
+  api.state.pos = 5; api.seekBy(-10);
+  assert.equal(api.state.pos, 0, '后退未夹在 0');
+});
+
+test('播放页含前进/后退按钮，点击生效且暂停时不自动播放', () => {
+  const h = pread('index.html');
+  assert.ok(h.includes('id="seekBack"'), '缺少后退按钮');
+  assert.ok(h.includes('id="seekFwd"'), '缺少前进按钮');
+  const { api, store } = boot();
+  api.state.local.push({ id: 'sk2', title: 'S2', artist: 'A', album: 'B', dur: 200, url: 'blob:mock' });
+  api.state.idx = api.all().findIndex(t => t.id === 'sk2');
+  api.state.pos = 50; api.state.playing = false;
+  store.seekFwd.fire('click', { preventDefault() {} });
+  assert.equal(api.state.pos, 60, '前进按钮未生效');
+  assert.equal(api.state.playing, false, '暂停时被自动播放');
+  store.seekBack.fire('click', { preventDefault() {} });
+  assert.equal(api.state.pos, 50, '后退按钮未生效');
 });
